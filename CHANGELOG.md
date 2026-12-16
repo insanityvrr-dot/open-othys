@@ -1,0 +1,18 @@
+# Changelog
+
+## 0.5.0 — first public release
+
+- **Two backends sharing one model format:** MLX on Apple silicon, PyTorch on
+  Windows, Linux and macOS (one CUDA GPU, Apple MPS or CPU). Models move
+  between them; training split across backends equals training on one.
+- Out-of-core training from scratch with every weight and optimizer moment on
+  disk; crash-safe journaled commits; exact resume.
+- Mixture-of-experts models with per-expert paging.
+- Adapter (LoRA) fine-tuning with the base streamed read-only.
+- Micro-batches (`--accumulate`), exact global gradient clipping, time budgets,
+  keep-best checkpoints.
+- MLX: import of mlx-lm models (Llama, Mistral, Qwen 2/3, Phi-3, OLMo 2,
+  StarCoder 2, Cohere, Granite, Gemma 1–4) including quantized ones; PEFT
+  adapter import; chat-data fine-tuning with response-only loss; `chat` with
+  cached generation; soak testing.
+- `sundance verify` checks the engine against in-memory training on your machine.

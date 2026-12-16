@@ -1,0 +1,36 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14          # Apple silicon: MLX and PyTorch, plus cross-backend tests
+            extras: "dev,torch,import"
+          - os: ubuntu-latest     # PyTorch (CPU)
+            extras: "dev,torch"
+          - os: windows-latest    # PyTorch (CPU)
+            extras: "dev,torch"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyTorch (CPU build)
+        if: matrix.os != 'macos-14'
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Install
+        run: pip install -e ".[${{ matrix.extras }}]"
+      - name: Tests
+        run: pytest -q
+        env:
+          PYTHONUTF8: "1"
+      - name: Self-check
+        run: sundance verify --backend torch

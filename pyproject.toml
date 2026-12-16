@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "open-sundance"
+version = "0.5.0"
+description = "Train and fine-tune models bigger than your memory: MLX on Apple silicon, PyTorch on Windows and Linux."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "The Tinker Group LLC" }]
+keywords = ["machine-learning", "training", "mlx", "pytorch", "out-of-core", "lora", "llm"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy",
+    "mlx>=0.25; sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+
+[project.optional-dependencies]
+torch = ["torch>=2.2", "safetensors>=0.4"]
+import = ["mlx-lm>=0.32; sys_platform == 'darwin' and platform_machine == 'arm64'", "tokenizers", "transformers"]
+dev = ["pytest", "safetensors>=0.4", "tokenizers", "transformers",
+       "mlx-lm>=0.32; sys_platform == 'darwin' and platform_machine == 'arm64'"]
+
+[project.urls]
+Homepage = "https://github.com/insanityvrr-dot/open-sundance"
+Documentation = "https://github.com/insanityvrr-dot/open-sundance/blob/main/docs/DESIGN.md"
+Issues = "https://github.com/insanityvrr-dot/open-sundance/issues"
+
+[project.scripts]
+sundance = "sundance.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sundance*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

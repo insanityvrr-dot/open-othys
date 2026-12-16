@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Enterprise (multi-GPU, clusters, data centres)
+    url: mailto:rsteindesigns@gmail.com
+    about: Talk to us about an Enterprise licence.
+  - name: Security issue
+    url: mailto:rsteindesigns@gmail.com
+    about: Please report security problems privately, not in a public issue.

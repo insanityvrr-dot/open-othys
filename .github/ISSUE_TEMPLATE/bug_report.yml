@@ -1,0 +1,39 @@
+name: Bug report
+description: Something went wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! The output of `sundance verify` helps a lot.
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Backend
+      options: [MLX (Apple silicon), PyTorch (CUDA), PyTorch (CPU), PyTorch (Apple MPS)]
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: OS and hardware
+      placeholder: e.g. Windows 11, RTX 4090 24 GB, 64 GB RAM, NVMe SSD
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command you ran
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: verify
+    attributes:
+      label: Output of `sundance verify`
+      render: shell

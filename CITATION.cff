@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use Sundance in your work, please cite it."
+title: "Open Sundance: training models bigger than memory"
+type: software
+authors:
+  - name: "The Tinker Group LLC"
+license: Apache-2.0
+version: 0.5.0
+date-released: 2026-12-16
+repository-code: "https://github.com/insanityvrr-dot/open-sundance"
+keywords: [machine learning, out-of-core training, MLX, PyTorch, LoRA]
