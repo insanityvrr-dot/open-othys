@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: minimum system requirements in the README (OS, Python, GPU, memory, disk space).
+
 ## 0.5.0 — first public release
 
 - **Two backends sharing one model format:** MLX on Apple silicon, PyTorch on

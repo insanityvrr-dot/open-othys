@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="#-requirements">Requirements</a> ·
   <a href="#-quick-start">Quick start</a> ·
   <a href="#-how-it-works">How it works</a> ·
   <a href="docs/DESIGN.md">Design</a> ·
@@ -47,7 +48,48 @@
   <img src="assets/terminal.png" alt="sundance verify and a training run in a terminal" width="88%">
 </p>
 
+## 💻 Requirements
+
+| | **Apple silicon Mac** (MLX backend) | **Windows or Linux PC** (PyTorch backend) |
+|---|---|---|
+| Computer | Any Mac with an M-series chip (M1 or newer). Intel Macs are not supported. | 64-bit Windows 10/11 or 64-bit Linux |
+| Operating system | macOS 14 Sonoma or newer | Any version the current PyTorch release supports |
+| Python | 3.10 or newer, native arm64 (not under Rosetta) | 3.10 or newer (the latest PyTorch release needs 3.11+) |
+| GPU | The Mac's built-in GPU | One NVIDIA GPU with a CUDA build of PyTorch (recommended). Runs on the CPU too, slowly. |
+| Memory | 8 GB minimum, 16 GB recommended | 8 GB system RAM, plus enough GPU memory for the largest single block (see below) |
+| Storage | Internal SSD with room for the model (see below) | NVMe SSD with room for the model (see below) |
+
+AMD GPUs with a ROCm build of PyTorch on Linux use the same code path, but are untested.
+The Community edition uses one GPU; multi-GPU and multi-machine training is in the
+[Enterprise edition](#-editions).
+
+**What has to fit in memory.** Sundance holds one block at a time: a transformer layer,
+or the embedding or output layer. That block, not the whole model, has to fit in RAM
+(Mac) or GPU memory (PC). Training every weight takes about 16 bytes per parameter of
+that block, for the weights, gradients and two AdamW moments in float32, plus
+activations. Adapter fine-tuning needs far less, because the base model is only read.
+
+**Free SSD space you need:**
+
+| What you're doing | Free space | Example |
+|---|---|---|
+| Training from scratch | About 12 bytes per parameter (float32 weights + two AdamW moments) | 2B parameters ≈ 24 GB · 7B ≈ 84 GB |
+| Adapter (LoRA) fine-tuning | About the size of the base model, plus the original download until you delete it | 31B model in 4-bit: 18 GB download + 20 GB working copy |
+
+An SSD is strongly recommended. Hard drives and network drives work but are much slower,
+and training from scratch rewrites the full training state on every step, which uses up
+SSD write endurance (see [Honest numbers](#-honest-numbers)).
+
+**Measured on real hardware:** fine-tuning adapters on a 31B model (4-bit) on an M4 Mac
+with 16 GB uses 7.2 GB of memory and takes about 6 minutes per step of 4 examples
+(about 13 tokens/s).
+
+**Check your machine:** `sundance verify` (about a minute) confirms the engine trains
+correctly on your hardware, and `sundance bench` measures its compute and disk speed.
+
 ## 🚀 Quick start
+
+Check the [requirements](#-requirements) first.
 
 ```bash
 # Apple silicon Mac
