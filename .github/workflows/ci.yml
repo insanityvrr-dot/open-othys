@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
@@ -11,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14          # Apple silicon: MLX and PyTorch, plus cross-backend tests
+          - os: macos-latest          # Apple silicon: MLX and PyTorch, plus cross-backend tests
             extras: "dev,torch,import"
           - os: ubuntu-latest     # PyTorch (CPU)
             extras: "dev,torch"
@@ -19,14 +20,18 @@ jobs:
             extras: "dev,torch"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust unit tests (file format, commits, crash recovery)
+        if: matrix.os != 'windows-latest'
+        run: cargo test --no-default-features
       - name: Install PyTorch (CPU build)
-        if: matrix.os != 'macos-14'
+        if: matrix.os != 'macos-latest'
         run: pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - name: Install
+      - name: Install (builds the Rust core)
         run: pip install -e ".[${{ matrix.extras }}]"
       - name: Tests
         run: pytest -q

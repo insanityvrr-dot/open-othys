@@ -458,6 +458,11 @@ def main(argv=None):
         if e.name and e.name.split(".")[0] == "torch":
             sys.exit("The PyTorch backend needs PyTorch: pip install \"open-sundance[torch]\"")
         raise
+    except RuntimeError as e:
+        from .edition import EditionError
+        if isinstance(e, EditionError):
+            sys.exit(str(e))
+        raise
 
 
 if __name__ == "__main__":

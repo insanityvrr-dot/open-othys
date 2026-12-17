@@ -4,8 +4,9 @@
 
 <p align="center">
   <a href="https://github.com/insanityvrr-dot/open-sundance/actions/workflows/ci.yml"><img alt="tests" src="https://github.com/insanityvrr-dot/open-sundance/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-7C5CFF"></a>
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-36D6FF">
+  <a href="LICENSING.md"><img alt="License: BSL 1.1" src="https://img.shields.io/badge/license-BSL%201.1-7C5CFF"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-36D6FF">
+  <img alt="Rust core" src="https://img.shields.io/badge/core-Rust-DEA584">
   <img alt="MLX and PyTorch" src="https://img.shields.io/badge/backends-MLX%20%C2%B7%20PyTorch-FFB547">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-FF6A3D">
 </p>
@@ -37,6 +38,9 @@
   in-memory training to within 0.00005, and you can run the same check yourself.
 - **🛡️ Crash-safe.** Pull the plug mid-step and the model is at the last step or
   the next one, never in between. Resuming continues the exact same run.
+- **🦀 Rust core.** Every byte that touches the disk (the shard format, crash-safe
+  commits, recovery, read-ahead, integrity checks) runs in compiled Rust, outside
+  Python's global lock. MLX and PyTorch do the maths.
 - **🍎🪟🐧 Mac and PC, one format.** MLX on Apple silicon, PyTorch on Windows and
   Linux. Start a model on your MacBook and keep training it on your gaming PC.
 - **🧩 Mixture-of-experts paging.** Each expert is its own file; a step only touches
@@ -54,12 +58,14 @@
 |---|---|---|
 | Computer | Any Mac with an M-series chip (M1 or newer). Intel Macs are not supported. | 64-bit Windows 10/11 or 64-bit Linux |
 | Operating system | macOS 14 Sonoma or newer | Any version the current PyTorch release supports |
-| Python | 3.10 or newer, native arm64 (not under Rosetta) | 3.10 or newer (the latest PyTorch release needs 3.11+) |
+| Python | 3.11 or newer, native arm64 (not under Rosetta) | 3.11 or newer |
 | GPU | The Mac's built-in GPU | One NVIDIA GPU with a CUDA build of PyTorch (recommended). Runs on the CPU too, slowly. |
 | Memory | 8 GB minimum, 16 GB recommended | 8 GB system RAM, plus enough GPU memory for the largest single block (see below) |
 | Storage | Internal SSD with room for the model (see below) | NVMe SSD with room for the model (see below) |
 
 AMD GPUs with a ROCm build of PyTorch on Linux use the same code path, but are untested.
+Release wheels include the compiled Rust core; building from source also needs a Rust
+toolchain ([rustup.rs](https://rustup.rs)).
 The Community edition uses one GPU; multi-GPU and multi-machine training is in the
 [Enterprise edition](#-editions).
 
@@ -93,11 +99,15 @@ Check the [requirements](#-requirements) first.
 
 ```bash
 # Apple silicon Mac
-pip install "open-sundance[import] @ git+https://github.com/insanityvrr-dot/open-sundance"
+pip install "open-sundance[import]" --find-links https://github.com/insanityvrr-dot/open-sundance/releases/expanded_assets/v0.6.0
 
 # Windows or Linux: install PyTorch for your GPU first (https://pytorch.org/get-started/locally/), then
-pip install "open-sundance[torch] @ git+https://github.com/insanityvrr-dot/open-sundance"
+pip install "open-sundance[torch]" --find-links https://github.com/insanityvrr-dot/open-sundance/releases/expanded_assets/v0.6.0
 ```
+
+These install prebuilt wheels from the [latest release](https://github.com/insanityvrr-dot/open-sundance/releases).
+To build from source instead, install [Rust](https://rustup.rs) and run
+`pip install "open-sundance[torch] @ git+https://github.com/insanityvrr-dot/open-sundance"`.
 
 Check the engine on *your* machine (about a minute), then train:
 
@@ -123,7 +133,9 @@ Press Ctrl-C at any time. Run the same command again and it resumes exactly wher
    gradient down.
 
 The cost is one extra forward pass (about 4/3 of ordinary training's arithmetic)
-plus disk traffic. The full specification is in **[docs/DESIGN.md](docs/DESIGN.md)**:
+plus disk traffic. The disk side runs in the Rust core: it streams shards in and out,
+warms the next block into memory while the current one computes, and commits each
+step through a journal so a crash can always be repaired. The full specification is in **[docs/DESIGN.md](docs/DESIGN.md)**:
 the correctness argument, storage format, crash-safety protocol, and the memory
 and SSD-wear models.
 
@@ -174,7 +186,7 @@ sundance train my-model --data corpus.txt --backend torch --device cuda
 | | **Community** | **Enterprise** |
 |---|---|---|
 | | this repository | commercial licence |
-| Licence | Apache 2.0, free for everyone | Commercial agreement |
+| Licence | Business Source License 1.1: free, in production too, on one device, for individuals and companies | Commercial agreement |
 | Hardware | One GPU, or one Mac | Many GPUs and machines: workstations, clusters, data centres |
 | Fault tolerance | Crash-safe on one machine | Machines join, leave or fail mid-run without losing progress |
 | Support | GitHub issues | Direct support and deployment help |
@@ -218,16 +230,29 @@ result against training on one.
 </details>
 
 <details>
-<summary><b>Does the Community edition limit commercial use?</b></summary>
+<summary><b>Can my company use it for free?</b></summary>
 
-No. It's Apache 2.0: free to use, modify and ship, commercially too. It runs on
-one device. Multi-GPU and multi-machine training is the Enterprise edition.
+Yes, on one device: one GPU, one Mac or one computer's CPU, in production and
+commercially. Running several separate jobs, each on its own device, is fine too.
+Training one model across several GPUs or machines, or offering Sundance as a
+hosted service, needs the Enterprise licence. The details are in [LICENSING.md](LICENSING.md).
+</details>
+
+<details>
+<summary><b>Is it open source?</b></summary>
+
+It's source available: all the code is public, and you can read, modify and
+redistribute it. Version 0.6.0 and later are under the Business Source License 1.1,
+which limits production use to one device, so it isn't "open source" in the
+official sense yet. Each version becomes Apache 2.0 four years after its release,
+and version 0.5.0 is Apache 2.0 already.
 </details>
 
 ## 🤝 Contributing
 
-Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Run
-the tests with `pip install -e ".[dev,torch]" && pytest`.
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). With
+[Rust](https://rustup.rs) installed, run the tests with
+`pip install -e ".[dev,torch]" && cargo test --no-default-features && pytest`.
 
 <p align="center">
   <b>If Sundance helps you train something you couldn't before, give it a ⭐. It helps other people find it.</b>
@@ -236,5 +261,5 @@ the tests with `pip install -e ".[dev,torch]" && pytest`.
 ---
 
 <p align="center">
-  <sub>Apache License 2.0 · Copyright 2026 The Tinker Group LLC · <a href="NOTICE">NOTICE</a></sub>
+  <sub>Business Source License 1.1 · Copyright 2026 The Tinker Group LLC · <a href="LICENSING.md">Licensing</a> · <a href="NOTICE">NOTICE</a></sub>
 </p>

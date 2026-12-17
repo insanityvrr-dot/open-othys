@@ -21,7 +21,7 @@ and the cost model that governs what it can do on a given machine.
 13. [Generation](#13-generation)
 14. [Backends](#14-backends)
 15. [Verification](#15-verification)
-16. [Editions and extension points](#16-editions-and-extension-points)
+16. [Editions](#16-editions)
 17. [Limitations](#17-limitations)
 
 ---
@@ -52,16 +52,18 @@ flowchart TB
         T["Trainer<br/>step loop · optimizer · adapters"] --> S["Stages<br/>embed · blocks · experts · head"]
         S --> C["BlockCache<br/>byte budget · write-back"]
         C --> ST["ShardStore<br/>staging · journal · recovery"]
+        ST --> R["Rust core (sundance._core)<br/>file format · commits · read-ahead · scans"]
     end
     D["Data<br/>text · tokens · chat JSONL"] --> T
-    ST --> F[("Model directory<br/>shards/*.safetensors<br/>sundance.json")]
+    R --> F[("Model directory<br/>shards/*.safetensors<br/>sundance.json")]
     T -. backend .-> MLX["MLX<br/>Apple silicon"]
     T -. backend .-> PT["PyTorch<br/>CUDA · MPS · CPU"]
 ```
 
 | Component | Responsibility | Module |
 |---|---|---|
-| ShardStore | Reads and writes shards; stages new versions; commits and recovers | `store.py`, `pt/store.py` |
+| Rust core | Shard file format (read, write, stream), crash-safe commit and recovery, read-ahead, integrity scan; runs without Python's global lock | `src/` → `sundance._core` |
+| ShardStore | Python face of the core: names, staging, statistics; hands tensors to the framework | `store.py`, `pt/store.py` |
 | BlockCache | Keeps recently used shards in memory up to a byte budget; writes dirty shards back on eviction or checkpoint | `store.py` |
 | Stage | One unit of the model that can run forward and backward on its own | `stages.py`, `pt/engine.py` |
 | Trainer | Runs steps, owns the optimizer and adapters, checkpoints | `engine.py`, `pt/engine.py` |
@@ -249,7 +251,8 @@ $$\theta \leftarrow \theta\,(1-\eta\lambda)^{\,\text{gap}},\qquad \text{gap} = (
 ### 6.1 Protocol
 
 During a step, every updated shard is written to `<name>.next.safetensors`
-(through a `.tmp` file and an atomic rename). Committing step $s+1$:
+(through a `.tmp` file and an atomic rename). Commits and recovery are
+implemented in the Rust core (`src/txn.rs`). Committing step $s+1$:
 
 ```mermaid
 stateDiagram-v2
@@ -280,8 +283,13 @@ idempotent, so replaying them completes step $s+1$ regardless of how many had
 happened. The manifest is written atomically, and the journal is deleted only
 after it. ∎
 
-Tested by killing a process in the middle of a step (both backends) and by
-interrupting a commit half-way (the store, which both backends share).
+In durable mode (`--durable`), each shard file is fsynced before it is renamed,
+and the directory itself is fsynced after the renames and after the journal is
+removed, so the renames survive a power cut as well as a process crash.
+
+Tested by killing a process in the middle of a step (both backends), by
+interrupting a commit half-way (the store, which both backends share), and by
+Rust unit tests that build each crash state on disk and recover from it.
 
 ### 6.3 Checkpoint interval and in-place mode
 
@@ -347,8 +355,10 @@ write), `--checkpoint-every` with a cache (fewer writes), mixture-of-experts
 models (only routed experts are written), and adapter training (no base writes).
 
 **Throughput bound.** A step takes at least
-$\max(\text{compute},\ \text{read time} + \text{write time})$. On MLX a prefetch
-thread overlaps the next stage's read with the current stage's compute.
+$\max(\text{compute},\ \text{read time} + \text{write time})$. On both backends
+the Rust core's read-ahead thread warms the next stage's shards (and, going
+backward, their optimizer state) into the page cache while the current stage
+computes.
 
 ---
 
@@ -419,7 +429,7 @@ Both backends implement the same contract:
 
 | Contract | MLX | PyTorch |
 |---|---|---|
-| Shard I/O | `mx.load` / `mx.save_safetensors`, streaming writer | `safetensors.torch` |
+| Shard I/O | reads with `mx.load` (lazy, memory-mapped); whole-shard writes with `mx.save_safetensors`; streamed writes, commits, recovery and read-ahead in the Rust core | all reads, writes, commits, recovery and read-ahead in the Rust core |
 | Binding a stage | weights placed into a cached module skeleton | `torch.func.functional_call` on a skeleton on the meta device |
 | Gradients | `mx.grad` of $\langle h(a,\theta), g\rangle$ | `torch.autograd.grad(..., grad_outputs=g)` |
 | Devices | unified memory (GPU) | one device: CUDA GPU, Apple MPS, or CPU |
@@ -453,22 +463,25 @@ in-memory implementation that holds the whole model:
 | Cached generation | full recomputation per token | $10^{-4}$ |
 | PEFT import | $W + sBA$ computed directly | $10^{-4}$ |
 | Cross-backend | the other backend | $10^{-4}$ |
+| File format | the reference `safetensors` library, both directions | bit-exact |
+| Commits and recovery | crash states built on disk (Rust unit tests) | exact |
 
 `sundance verify` runs the core checks on the user's own machine.
 
 ---
 
-## 16. Editions and extension points
+## 16. Editions
 
 The Community edition (this repository) runs on **one device**: one Mac, or one
 GPU (or the CPU) on Windows and Linux.
 
 Multi-device and multi-machine training (gradient pooling across GPUs or
 machines, fault-tolerant membership, elastic scaling) is the **Enterprise
-edition**, available under a commercial licence (see `LICENSING.md`). It plugs
-into one documented extension point in the Community engine: `Trainer.reduce`,
-a hook called with each stage's gradients before the update. Left unset, as in
-the Community edition, training is single-device.
+edition**, a separate product under a commercial licence (see `LICENSING.md`).
+The Community engine refuses to start as one of several processes (for example
+under `torchrun` or MPI) and says how to reach Enterprise. The Community code is
+under the Business Source License 1.1: production use is granted on a single
+device, and each version converts to Apache 2.0 four years after release.
 
 ---
 

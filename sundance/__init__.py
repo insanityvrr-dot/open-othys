@@ -6,7 +6,7 @@ Two backends share one on-disk model format:
 Names are imported lazily so `import sundance` works with only one installed.
 """
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 _MLX = {"Trainer": ".engine", "create": ".model", "OptConfig": ".optim", "LoRAConfig": ".lora",
         "ShardStore": ".store", "Config": ".config"}

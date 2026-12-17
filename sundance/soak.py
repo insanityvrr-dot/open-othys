@@ -41,21 +41,14 @@ def _pct(xs, q):
     return float(np.percentile(xs, q)) if len(xs) else float("nan")
 
 
+def _num(x, fmt=".1f") -> str:
+    """Format a measurement that may be missing (for example when no step ran)."""
+    return "n/a" if x is None else format(x, fmt)
+
+
 def _scan(root) -> dict:
     """Re-read every shard from disk and look for NaN/Inf."""
-    store = ShardStore(root)
-    bad, n, total = [], 0, 0
-    for name in store.names():
-        flat = store.load(name)
-        for k, v in flat.items():
-            if v.dtype in (mx.float32, mx.float16, mx.bfloat16):
-                if not bool(mx.all(mx.isfinite(v)).item()):
-                    bad.append(f"{name}:{k}")
-        n += 1
-        total += store.size(name)
-        del flat
-        mx.clear_cache()
-    return {"shards": n, "bytes": total, "non_finite": bad}
+    return ShardStore(root).scan()
 
 
 def run(workdir, model_gb: float = 2.0, minutes: float = 15.0, seq: int = 128, batch: int = 4,
@@ -271,10 +264,10 @@ def render(rep: dict) -> str:
           f"{fs['training_state_bytes']/GB:.2f} GB with optimizer state",
           f"- Peak MLX memory: {fs['peak_mlx_memory_bytes']/GB:.2f} GB "
           f"({100*fs['peak_mlx_memory_bytes']/fs['weights_bytes']:.0f}% of the weights)",
-          f"- {fs['steps']} steps (stopped by {fs['stopped_by']}), median {fs['step_seconds_median']:.1f} s/step, "
-          f"{fs['tokens_per_second']:.1f} tokens/s",
+          f"- {fs['steps']} steps (stopped by {fs['stopped_by']}), median {_num(fs['step_seconds_median'])} s/step, "
+          f"{_num(fs['tokens_per_second'])} tokens/s",
           f"- Held-out loss {fs['loss_before']:.3f} -> {fs['loss_after']:.3f}",
-          f"- Disk traffic: {fs['written_per_step_bytes']/GB:.2f} GB written per step; "
+          f"- Disk traffic: {(fs['written_per_step_bytes'] or 0)/GB:.2f} GB written per step; "
           f"{100*(fs['io_fraction'] or 0):.0f}% of step time was disk I/O"]
     if "ssd_wear" in rep:
         L.append(f"- At this rate, continuous from-scratch training writes about "
@@ -282,8 +275,8 @@ def render(rep: dict) -> str:
     L += ["", "## Adapter fine-tuning, base model streamed read-only", "",
           f"- {ft['adapter_parameters']/1e6:.2f}M trainable adapter parameters",
           f"- Peak MLX memory: {ft['peak_mlx_memory_bytes']/GB:.2f} GB",
-          f"- {ft['steps']} steps, median {ft['step_seconds_median']:.1f} s/step, "
-          f"{ft['tokens_per_second']:.1f} tokens/s",
+          f"- {ft['steps']} steps, median {_num(ft['step_seconds_median'])} s/step, "
+          f"{_num(ft['tokens_per_second'])} tokens/s",
           f"- Held-out loss {ft['loss_before']:.3f} -> {ft['loss_after']:.3f}",
           f"- Total written to disk: {ft['bytes_written']/2**20:.1f} MB", "",
           "## Compared with an NVIDIA A100", "",

@@ -10,7 +10,6 @@ import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
-pytest.importorskip("safetensors")
 
 from sundance.config import Config  # noqa: E402
 from sundance.data import MarkovData  # noqa: E402

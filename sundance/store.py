@@ -7,18 +7,27 @@ are loaded one at a time, updated, and written back.
 Crash safety: updated shards are written as ``<name>.next.safetensors`` and only
 become live when ``commit()`` runs. ``commit()`` writes a journal first, so a
 crash at any point either rolls the whole transaction forward or discards it.
+
+Everything that touches the disk (the file format, commits, recovery,
+read-ahead and integrity checks) lives in the Rust core, ``sundance._core``.
+Python keeps the tensors and the maths.
 """
 
 from __future__ import annotations
 
 import json
 import os
-import queue
-import struct
-import threading
 import time
 from collections import OrderedDict
 from pathlib import Path
+
+try:
+    from . import _core
+except ImportError as e:  # pragma: no cover - only on a broken install
+    raise ImportError(
+        "Sundance's Rust core (sundance._core) is not installed. Install a release wheel "
+        "(see the README), or install Rust from https://rustup.rs and reinstall from source."
+    ) from e
 
 FORMAT_VERSION = 1
 MANIFEST = "sundance.json"
@@ -29,13 +38,8 @@ def nbytes(flat: dict) -> int:
     return sum(v.nbytes for v in flat.values())
 
 
-def _atomic_json(path: Path, obj) -> None:
-    tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, "w") as f:
-        json.dump(obj, f, indent=1)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
+def _atomic_json(path: Path, obj, durable: bool = False) -> None:
+    _core.atomic_write(str(path), json.dumps(obj, indent=1).encode(), durable)
 
 
 def _st_dtypes() -> dict:
@@ -62,43 +66,18 @@ class ShardWriter:
         self.store, self.name = store, name
         self.final = store._final(name) if store.inplace else store._next(name)
         self.tmp = self.final.with_name(self.final.name[: -len(".safetensors")] + ".tmp.safetensors")
-        self.order = [k for k, _, _ in layout]
-        self.sizes = {}
-        header, off = {}, 0
         table = _st_dtypes()
-        for k, dtype, shape in layout:
-            n = dtype.size
-            for d in shape:
-                n *= d
-            header[k] = {"dtype": table[dtype], "shape": list(shape), "data_offsets": [off, off + n]}
-            self.sizes[k] = n
-            off += n
-        blob = json.dumps(header, separators=(",", ":")).encode()
-        blob += b" " * ((8 - len(blob) % 8) % 8)
         self.t0 = time.perf_counter()
-        self.f = open(self.tmp, "wb")
-        self.f.write(struct.pack("<Q", len(blob)))
-        self.f.write(blob)
-        self.i = 0
+        self._w = _core.StreamWriter(str(self.tmp), [(k, table[d], [int(x) for x in shape]) for k, d, shape in layout])
 
     def write(self, key: str, arr) -> None:
         import mlx.core as mx
-        if key != self.order[self.i]:
-            raise ValueError(f"expected tensor '{self.order[self.i]}', got '{key}'")
         mx.eval(arr)
         view = memoryview(arr).cast("B") if arr.ndim else memoryview(bytes(memoryview(arr)))
-        if view.nbytes != self.sizes[key]:
-            raise ValueError(f"tensor '{key}' has the wrong size")
-        self.f.write(view)
-        self.i += 1
+        self._w.write(key, view)          # the core checks order and size
 
     def close(self) -> None:
-        if self.i != len(self.order):
-            raise ValueError("not all tensors were written")
-        self.f.flush()
-        if self.store.durable:
-            os.fsync(self.f.fileno())
-        self.f.close()
+        self._w.close(self.store.durable)
         os.replace(self.tmp, self.final)
         if not self.store.inplace:
             self.store.pending.add(self.name)
@@ -129,7 +108,7 @@ class ShardStore:
         self.durable = durable
         self.stats = IOStats()
         self.pending: set[str] = set()
-        self._prefetch_q: queue.Queue | None = None
+        self._prefetcher = None
         if create:
             if (self.root / MANIFEST).exists():
                 raise FileExistsError(f"{self.root} already holds a Sundance model")
@@ -231,72 +210,45 @@ class ShardStore:
 
     # ---- transactions ----------------------------------------------------
     def write_manifest(self) -> None:
-        _atomic_json(self.root / MANIFEST, self.manifest)
+        _atomic_json(self.root / MANIFEST, self.manifest, self.durable)
 
     def commit(self, updates: dict | None = None) -> None:
+        """Make every staged shard live together with the new manifest. Runs
+        in the Rust core: journal, renames, manifest, then the journal is
+        removed, so a crash anywhere is repaired by ``recover``."""
         new_manifest = {**self.manifest, **(updates or {})}
-        names = sorted(self.pending)
-        if names:
-            _atomic_json(self.root / JOURNAL, {"manifest": new_manifest, "names": names})
-            for n in names:
-                os.replace(self._next(n), self._final(n))
+        _core.commit(str(self.root), str(self.dir), sorted(self.pending),
+                     json.dumps(new_manifest, indent=1), self.durable)
         self.manifest = new_manifest
-        self.write_manifest()
-        if names:
-            os.remove(self.root / JOURNAL)
         self.pending.clear()
 
     def rollback(self) -> None:
-        for n in list(self.pending):
-            p = self._next(n)
-            if p.exists():
-                p.unlink()
+        _core.rollback(str(self.dir), sorted(self.pending))
         self.pending.clear()
 
     def recover(self) -> str:
-        """Bring the directory to a consistent state after a crash."""
-        journal = self.root / JOURNAL
-        action = "clean"
-        if journal.exists():
-            with open(journal) as f:
-                j = json.load(f)
-            for n in j["names"]:
-                if self._next(n).exists():
-                    os.replace(self._next(n), self._final(n))
-            _atomic_json(self.root / MANIFEST, j["manifest"])
-            os.remove(journal)
-            action = "rolled_forward"
-        stale = list(self.dir.glob("*.next.safetensors")) + list(self.dir.glob("*.tmp.safetensors"))
-        for p in stale:
-            p.unlink()
-            if action == "clean":
-                action = "rolled_back"
-        return action
+        """Bring the directory to a consistent state after a crash. Returns
+        "clean", "rolled_forward" or "rolled_back"."""
+        return _core.recover(str(self.root), str(self.dir))
 
-    # ---- read-ahead ------------------------------------------------------
+    # ---- read-ahead and integrity ---------------------------------------
     def prefetch(self, name: str) -> None:
         """Warm the OS page cache for a shard on a background thread."""
-        if self._prefetch_q is None:
-            self._prefetch_q = queue.Queue(maxsize=4)
-            threading.Thread(target=self._prefetch_loop, daemon=True).start()
-        try:
-            self._prefetch_q.put_nowait(str(self._live(name)))
-        except queue.Full:
-            pass
+        if self._prefetcher is None:
+            self._prefetcher = _core.Prefetcher(4)
+        self._prefetcher.submit(str(self._live(name)))
 
-    def _prefetch_loop(self) -> None:
-        while True:
-            path = self._prefetch_q.get()
-            try:
-                with open(path, "rb", buffering=0) as f:
-                    if hasattr(os, "posix_fadvise"):
-                        os.posix_fadvise(f.fileno(), 0, 0, os.POSIX_FADV_WILLNEED)
-                    else:
-                        buf = bytearray(8 << 20)
-                        while f.readinto(buf):
-                            pass
-            except OSError:
-                pass
+    def scan(self) -> dict:
+        """Re-read every shard from disk and count NaN/Inf values, without
+        loading anything into MLX or PyTorch."""
+        bad, n, total = [], 0, 0
+        for name in self.names():
+            path = self._live(name)
+            _, found = _core.nonfinite(str(path))
+            bad += [f"{name}:{k}" for k, _ in found]
+            n += 1
+            total += path.stat().st_size
+        return {"shards": n, "bytes": total, "non_finite": bad}
 
 
 class BlockCache:

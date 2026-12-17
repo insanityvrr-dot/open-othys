@@ -1,17 +1,17 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["maturin>=1.8,<2"]
+build-backend = "maturin"
 
 [project]
 name = "open-sundance"
-version = "0.5.0"
-description = "Train and fine-tune models bigger than your memory: MLX on Apple silicon, PyTorch on Windows and Linux."
+version = "0.6.0"
+description = "Train and fine-tune models bigger than your memory on one GPU or Mac. Rust core; MLX on Apple silicon, PyTorch on Windows and Linux."
 readme = "README.md"
-requires-python = ">=3.10"
-license = "Apache-2.0"
+requires-python = ">=3.11"
+license = "BUSL-1.1"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "The Tinker Group LLC" }]
-keywords = ["machine-learning", "training", "mlx", "pytorch", "out-of-core", "lora", "llm"]
+keywords = ["machine-learning", "training", "mlx", "pytorch", "rust", "out-of-core", "lora", "llm"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -20,6 +20,7 @@ classifiers = [
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
@@ -28,7 +29,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-torch = ["torch>=2.2", "safetensors>=0.4"]
+torch = ["torch>=2.2"]
 import = ["mlx-lm>=0.32; sys_platform == 'darwin' and platform_machine == 'arm64'", "tokenizers", "transformers"]
 dev = ["pytest", "safetensors>=0.4", "tokenizers", "transformers",
        "mlx-lm>=0.32; sys_platform == 'darwin' and platform_machine == 'arm64'"]
@@ -41,8 +42,11 @@ Issues = "https://github.com/insanityvrr-dot/open-sundance/issues"
 [project.scripts]
 sundance = "sundance.cli:main"
 
-[tool.setuptools.packages.find]
-include = ["sundance*"]
+[tool.maturin]
+module-name = "sundance._core"
+python-packages = ["sundance"]
+features = ["extension-module"]
+exclude = ["tests/**", "assets/**", "docs/**", "src/tests.rs"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

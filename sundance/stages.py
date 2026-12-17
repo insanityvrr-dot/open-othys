@@ -42,7 +42,6 @@ class Stage:
     name: str
     adaptable = False          # may carry LoRA adapters
     takes_tokens = False
-    clusterable = True         # gradients can be pooled across devices (multi-device editions)
 
     def shard_names(self, store) -> list[str]:
         return [self.name]
@@ -200,8 +199,6 @@ class MoEStage(Stage):
     The layer acts on each token independently, so micro-batches are simply
     concatenated and each routed expert is loaded once per step.
     """
-
-    clusterable = False
 
     def __init__(self, name, core_factory, expert_factory, n_experts, top_k, skel_prefix="moe"):
         self.name = name

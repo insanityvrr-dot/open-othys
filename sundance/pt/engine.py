@@ -26,6 +26,7 @@ import torch.nn.functional as F
 from torch.func import functional_call
 
 from ..config import Config
+from ..edition import check_single_device
 from ..lora import LoRAConfig
 from ..optim import OptConfig, lr_at
 from ..store import nbytes
@@ -163,9 +164,12 @@ def update_one(cfg: OptConfig, lr: float, t: int, p, g, m=None, v=None):
 class Trainer:
     def __init__(self, root, mode: str = "full", opt: OptConfig | None = None, lora: LoRAConfig | None = None,
                  cache_gb: float = 0.0, checkpoint_every: int = 1, device: str | None = None,
-                 activations: str = "device", inplace: bool = False, durable: bool = False):
+                 activations: str = "device", inplace: bool = False, durable: bool = False,
+                 prefetch: bool = True):
         if mode not in ("full", "lora"):
             raise ValueError("mode must be 'full' or 'lora'")
+        check_single_device()
+        self.prefetch = prefetch
         self.root = Path(root)
         self.mode = mode
         self.store = TorchShardStore(root, inplace=inplace, durable=durable)
@@ -474,31 +478,45 @@ class Trainer:
             return self._backward_moe(st, xs, cots, need)
         return self._backward_dense(st, xs, cots, need)
 
+    def _prefetch(self, i: int, with_opt: bool = False) -> None:
+        """Ask the Rust core to warm stage ``i``'s shards into the page cache
+        while the current stage computes."""
+        if not self.prefetch or i < 0 or i >= len(self.stages):
+            return
+        names = [self.stages[i].name]
+        if with_opt and self.mode == "full":
+            names.append(self.stages[i].name + ".opt")
+        for n in names:
+            if not self.cache.cached(n) and self.store.exists(n):
+                self.store.prefetch(n)
+
     def _forward(self, xs, keep: bool):
         saved = {}
         hs = xs
         for i, st in enumerate(self.stages[:-1]):
             if keep and i >= self.first_bw:
                 saved[i] = [h.to(self.act_device) for h in hs]
+            self._prefetch(i + 1)
             hs = self._fwd(st, hs)
         return hs, saved
 
     def _backward(self, hs, ys, saved, scale, consume=True):
+        self._prefetch(len(self.stages) - 2, with_opt=True)
         losses, cots = self._head_loss(hs, ys, train=True, scale=scale)
         for i in range(len(self.stages) - 2, self.first_bw - 1, -1):
+            self._prefetch(i - 1, with_opt=True)
             inp = saved.pop(i) if consume else saved[i]
             cots = self._bwd(self.stages[i], inp, cots, need=i > self.first_bw)
         return losses
 
-    def train_step(self, x, y=None, total: int | None = None) -> float:
+    def train_step(self, x, y=None) -> float:
         """``train_step(x, y)`` or ``train_step([(x1, y1), (x2, y2), ...])`` for micro-batches."""
         t0 = time.perf_counter()
         io0 = self.store.stats.snapshot()
         batches = x if y is None else [(x, y)]
         xs = [torch.as_tensor(np.asarray(b[0]), dtype=torch.long, device=self.device) for b in batches]
         ys = [torch.as_tensor(np.asarray(b[1]), dtype=torch.long, device=self.device) for b in batches]
-        total = total or len(xs)
-        scale = 1.0 / total
+        scale = 1.0 / len(xs)
         hs, saved = self._forward(xs, keep=True)
         t_fwd = time.perf_counter()
         self._gscale = None

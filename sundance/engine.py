@@ -21,6 +21,7 @@ from pathlib import Path
 import mlx.core as mx
 from mlx.utils import tree_flatten, tree_map, tree_unflatten
 
+from .edition import check_single_device
 from .lora import LoRAConfig, init_adapter, wrap_lora
 from .optim import OptConfig, apply_update, clip_scale, lr_at, update_one
 from .stages import flat
@@ -79,6 +80,7 @@ class Trainer:
                  free_after_use: bool = True):
         if mode not in ("full", "lora"):
             raise ValueError("mode must be 'full' or 'lora'")
+        check_single_device()
         self.root = Path(root)
         self.mode = mode
         self.store = ShardStore(root, inplace=inplace, durable=durable)
@@ -100,7 +102,6 @@ class Trainer:
         self._skel = {}
         self._ph = mx.array(0.0)
         self._dirty = False
-        self.reduce = None          # extension point: (tag, grads) -> pooled grads (multi-device editions)
         self._dry = False           # first pass of global clipping: measure, do not update
         self._norm2 = 0.0
         self._gscale = None
@@ -206,8 +207,6 @@ class Trainer:
 
         ``g`` is a flat dict of gradients; it is consumed so that gradient
         memory is released tensor by tensor."""
-        if self.reduce is not None:
-            g = self.reduce(shard + ("#dry" if self._dry else ""), g)
         if not g:
             return
         if self._dry:
@@ -335,22 +334,18 @@ class Trainer:
                                            need_input_grad=i > self.first_bw)
         return losses
 
-    def train_step(self, x, y=None, total: int | None = None) -> float:
+    def train_step(self, x, y=None) -> float:
         """One optimizer step.
 
         ``train_step(x, y)`` trains on one batch. ``train_step([(x1, y1), (x2, y2), ...])``
         runs several micro-batches through each block while it is loaded and
-        applies one update, exactly as if they were one large batch.
-
-        ``total`` is the number of micro-batches in the whole step when this
-        device holds only some of them (multi-device editions)."""
+        applies one update, exactly as if they were one large batch."""
         t0 = time.perf_counter()
         io0 = self.store.stats.snapshot()
         batches = x if y is None else [(x, y)]
         xs = [mx.array(b[0]) for b in batches]
         ys = [mx.array(b[1]) for b in batches]
-        total = total or len(xs)
-        scale = 1.0 / total
+        scale = 1.0 / len(xs)
         hs, acts = self._forward(xs, keep=True)
         t_fwd = time.perf_counter()
         self._gscale = None

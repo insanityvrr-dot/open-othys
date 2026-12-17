@@ -6,3 +6,8 @@ dist/
 _acts/
 .venv/
 *.safetensors
+
+# Rust
+/target/
+*.so
+*.pyd
