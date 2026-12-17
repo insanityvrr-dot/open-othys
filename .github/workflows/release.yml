@@ -59,7 +59,8 @@ jobs:
 
   publish:
     needs: [wheels, sdist]
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Publish whatever built; re-running a failed wheel job later adds it to the release.
+    if: ${{ !cancelled() && needs.sdist.result == 'success' && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
