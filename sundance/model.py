@@ -41,9 +41,29 @@ class Attention(nn.Module):
             cache.k, cache.v, cache.offset = k, v, off + S
         if S > 1 and off:
             raise ValueError("multi-token input after the prompt is not supported")
-        o = mx.fast.scaled_dot_product_attention(
-            q, k, v, scale=(D // H) ** -0.5, mask="causal" if S > 1 else None)
+        scale = (D // H) ** -0.5
+        if cache is None and S <= SHORT_SEQ:
+            # On Apple GPUs, MLX runs short queries through a "vector" attention
+            # kernel that cannot be differentiated. Short sequences are cheap,
+            # so compute attention explicitly there (same maths).
+            o = _attention(q, k, v, scale)
+        else:
+            o = mx.fast.scaled_dot_product_attention(
+                q, k, v, scale=scale, mask="causal" if S > 1 else None)
         return self.o(o.transpose(0, 2, 1, 3).reshape(B, S, D))
+
+
+SHORT_SEQ = 32
+
+
+def _attention(q, k, v, scale):
+    """Causal softmax(q k^T * scale) v, computed in float32."""
+    S, T = q.shape[2], k.shape[2]
+    s = (q.astype(mx.float32) * scale) @ k.astype(mx.float32).swapaxes(-1, -2)
+    if S > 1:
+        future = mx.triu(mx.ones((S, T), dtype=mx.bool_), k=T - S + 1)
+        s = mx.where(future, -mx.inf, s)
+    return (mx.softmax(s, axis=-1) @ v.astype(mx.float32)).astype(v.dtype)
 
 
 class MLP(nn.Module):

@@ -18,6 +18,8 @@
 - Requires Python 3.11 or newer. Prebuilt wheels for macOS (Apple silicon),
   Windows and Linux are attached to each release.
 - `sundance soak` no longer crashes writing its report when a phase ran no steps.
+- Fix: training with short sequences (32 tokens or fewer) on an Apple GPU no longer
+  fails with an MLX attention-kernel error.
 - Docs: minimum system requirements in the README (OS, Python, GPU, memory, disk space).
 
 ## 0.5.0 — first public release
