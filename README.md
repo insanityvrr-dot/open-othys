@@ -182,6 +182,11 @@ othys train my-model --data corpus.txt --backend torch --device cuda
   CI. On an NVIDIA GPU, run `othys verify --backend torch --device cuda` and tell
   us how it went.
 
+## 🔁 Run what you train with Magnitude
+
+Othys trains; [Magnitude](https://github.com/magnitudedev/magnitude) runs big models on everyday Macs and PCs by spreading them across GPU, RAM and SSD. Our fork, [othys-magnitude](https://github.com/insanityvrr-dot/othys-magnitude), has a step-by-step guide: fine-tune with Othys, fuse, convert to GGUF, and serve it with Magnitude.
+
+
 ## 🏢 Editions
 
 | | **Community** | **Enterprise** |
