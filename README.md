@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/insanityvrr-dot/open-othys/actions/workflows/ci.yml"><img alt="tests" src="https://github.com/insanityvrr-dot/open-othys/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="LICENSING.md"><img alt="License: BSL 1.1" src="https://img.shields.io/badge/license-BSL%201.1-A044FF"></a>
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-A044FF"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-36D6FF">
   <img alt="Rust core" src="https://img.shields.io/badge/core-Rust-FF9A3C">
   <img alt="MLX and PyTorch" src="https://img.shields.io/badge/backends-MLX%20%C2%B7%20PyTorch-4F7BFF">
@@ -100,10 +100,10 @@ Check the [requirements](#-requirements) first.
 
 ```bash
 # Apple silicon Mac
-pip install "open-othys[import]" --find-links https://github.com/insanityvrr-dot/open-othys/releases/expanded_assets/v0.7.0
+pip install "open-othys[import]" --find-links https://github.com/insanityvrr-dot/open-othys/releases/expanded_assets/v0.7.1
 
 # Windows or Linux: install PyTorch for your GPU first (https://pytorch.org/get-started/locally/), then
-pip install "open-othys[torch]" --find-links https://github.com/insanityvrr-dot/open-othys/releases/expanded_assets/v0.7.0
+pip install "open-othys[torch]" --find-links https://github.com/insanityvrr-dot/open-othys/releases/expanded_assets/v0.7.1
 ```
 
 These install prebuilt wheels from the [latest release](https://github.com/insanityvrr-dot/open-othys/releases).
@@ -192,12 +192,12 @@ Othys trains; [Magnitude](https://github.com/magnitudedev/magnitude) runs big mo
 | | **Community** | **Enterprise** |
 |---|---|---|
 | | this repository | commercial licence |
-| Licence | Business Source License 1.1: free, in production too, on one device, for individuals and companies | Commercial agreement |
+| Licence | Apache 2.0: free for anything, commercial use included | Commercial agreement |
 | Hardware | One GPU, or one Mac | Many GPUs and machines: workstations, clusters, data centres |
 | Fault tolerance | Crash-safe on one machine | Machines join, leave or fail mid-run without losing progress |
 | Support | GitHub issues | Direct support and deployment help |
 
-Running on more than one GPU? **Talk to us before you buy:** rsteindesigns@gmail.com. Details are in [LICENSING.md](LICENSING.md).
+Need training across many GPUs or machines? **Talk to us before you buy:** rsteindesigns@gmail.com.
 
 ## ❓ FAQ
 
@@ -238,20 +238,18 @@ result against training on one.
 <details>
 <summary><b>Can my company use it for free?</b></summary>
 
-Yes, on one device: one GPU, one Mac or one computer's CPU, in production and
-commercially. Running several separate jobs, each on its own device, is fine too.
-Training one model across several GPUs or machines, or offering Othys as a
-hosted service, needs the Enterprise licence. The details are in [LICENSING.md](LICENSING.md).
+Yes. Open Othys is under the Apache License 2.0, so companies can use, modify
+and ship it for free, commercially too. This edition trains on one GPU, one Mac
+or one computer's CPU; training one model across many GPUs or machines is
+Othys Enterprise, a separate product.
 </details>
 
 <details>
 <summary><b>Is it open source?</b></summary>
 
-It's source available: all the code is public, and you can read, modify and
-redistribute it. Version 0.6.0 and later are under the Business Source License 1.1,
-which limits production use to one device, so it isn't "open source" in the
-official sense yet. Each version becomes Apache 2.0 four years after its release,
-and version 0.5.0 is Apache 2.0 already.
+Yes. From version 0.7.1, Open Othys is under the Apache License 2.0, an
+OSI-approved open source licence. Versions 0.6.0 to 0.7.0 were published under
+the Business Source License 1.1.
 </details>
 
 ## 🤝 Contributing
@@ -267,5 +265,5 @@ Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Wi
 ---
 
 <p align="center">
-  <sub>Business Source License 1.1 · Copyright 2026 The Tinker Group LLC · <a href="LICENSING.md">Licensing</a> · <a href="NOTICE">NOTICE</a></sub>
+  <sub>Apache License 2.0 · Copyright 2026 The Tinker Group LLC · <a href="LICENSE">License</a> · <a href="NOTICE">NOTICE</a></sub>
 </p>

@@ -2,8 +2,7 @@
 
 Open Othys (Community) trains on one device: one GPU, or one Apple silicon
 Mac. Training across several GPUs or machines is Othys Enterprise, under a
-commercial licence (see LICENSING.md). Using this code on several devices in
-production is not permitted by the Business Source License grant.
+commercial licence. This edition is open source under the Apache License 2.0.
 """
 
 from __future__ import annotations
@@ -24,7 +23,7 @@ class EditionError(RuntimeError):
 def _message(what: str) -> str:
     return (f"{what}. Open Othys (Community) trains on one GPU or one Mac. "
             f"Multi-GPU and multi-machine training is Othys Enterprise: talk to us at {SALES} "
-            f"(see LICENSING.md).")
+            f"(https://othys.ai).")
 
 
 def check_single_device() -> None:

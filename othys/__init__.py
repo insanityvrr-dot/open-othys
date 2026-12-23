@@ -6,7 +6,7 @@ Two backends share one on-disk model format:
 Names are imported lazily so `import othys` works with only one installed.
 """
 
-__version__ = "0.7.0"
+__version__ = "0.7.1"
 
 _MLX = {"Trainer": ".engine", "create": ".model", "OptConfig": ".optim", "LoRAConfig": ".lora",
         "ShardStore": ".store", "Config": ".config"}

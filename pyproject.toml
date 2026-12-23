@@ -4,11 +4,11 @@ build-backend = "maturin"
 
 [project]
 name = "open-othys"
-version = "0.7.0"
+version = "0.7.1"
 description = "Train and fine-tune models bigger than your memory on one GPU or Mac. Rust core; MLX on Apple silicon, PyTorch on Windows and Linux."
 readme = "README.md"
 requires-python = ">=3.11"
-license = "BUSL-1.1"
+license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "The Tinker Group LLC" }]
 keywords = ["machine-learning", "training", "mlx", "pytorch", "rust", "out-of-core", "lora", "llm"]

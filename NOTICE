@@ -3,11 +3,9 @@ Copyright 2026 The Tinker Group LLC
 
 This product includes software developed by The Tinker Group LLC.
 
-Version 0.6.0 and later: Business Source License 1.1 (see LICENSE), with an
-Additional Use Grant for production use on a single device. Each version
-converts to the Apache License, Version 2.0 four years after it is published.
+Licensed under the Apache License, Version 2.0 (see LICENSE), from version
+0.7.1. Versions 0.6.0 to 0.7.0 were published under the Business Source
+License 1.1; version 0.5.0 was published under the Apache License 2.0.
 
-Version 0.5.0 was published under the Apache License, Version 2.0, and remains
-available under that licence.
-
-"Othys" and "Open Othys" are trademarks of The Tinker Group LLC.
+"Othys" and "Open Othys" are trademarks of The Tinker Group LLC. The Apache
+License does not grant permission to use them (see section 6 of the licence).

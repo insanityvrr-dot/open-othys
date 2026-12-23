@@ -1,6 +1,16 @@
 # Changelog
 
 
+## 0.7.1: Apache 2.0
+
+- **Open Othys is now open source under the Apache License 2.0.** Use it,
+  modify it and ship it, commercially too, with no single-device limit in the
+  licence. Versions 0.6.0 to 0.7.0 stay under the Business Source License 1.1
+  they were published with.
+- `LICENSING.md` is gone; `LICENSE` and `NOTICE` cover everything.
+- Othys Enterprise (multi-GPU, multi-machine) is unchanged and stays a separate
+  commercial product.
+
 ## 0.7.0: Sundance is now Othys
 
 - **New name.** The project is now **Othys** (formerly Sundance). The package is

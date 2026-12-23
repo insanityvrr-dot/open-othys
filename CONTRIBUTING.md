@@ -4,8 +4,8 @@ Thanks for helping. A few things to know first.
 
 ## Contributor licence agreement
 
-Open Othys is available under the Business Source License 1.1 and also as
-part of a commercially licensed Enterprise edition. To include contributions in both,
+Open Othys is available under the Apache License 2.0, and parts of it are also
+used in the commercially licensed Enterprise edition. To include contributions in both,
 we ask every contributor to sign a contributor licence agreement (CLA) before
 a pull request can be merged. A bot on the pull request will ask you to sign
 the first time.

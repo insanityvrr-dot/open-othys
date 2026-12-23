@@ -477,11 +477,10 @@ GPU (or the CPU) on Windows and Linux.
 
 Multi-device and multi-machine training (gradient pooling across GPUs or
 machines, fault-tolerant membership, elastic scaling) is the **Enterprise
-edition**, a separate product under a commercial licence (see `LICENSING.md`).
+edition**, a separate product under a commercial licence.
 The Community engine refuses to start as one of several processes (for example
 under `torchrun` or MPI) and says how to reach Enterprise. The Community code is
-under the Business Source License 1.1: production use is granted on a single
-device, and each version converts to Apache 2.0 four years after release.
+under the Apache License 2.0.
 
 ---
 

@@ -1,8 +1,8 @@
 [package]
 name = "othys-core"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2021"
-license = "BUSL-1.1"
+license = "Apache-2.0"
 description = "Rust core of Open Othys: shard files, crash-safe commits, read-ahead"
 publish = false
 
