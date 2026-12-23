@@ -1,4 +1,4 @@
-"""Command line interface: ``sundance <command>``."""
+"""Command line interface: ``othys <command>``."""
 
 from __future__ import annotations
 
@@ -23,7 +23,10 @@ def _backend(a) -> str:
         has_mlx = importlib.util.find_spec("mlx.core") is not None
     except (ImportError, ValueError):
         has_mlx = False
-    man = Path(getattr(a, "dir", None) or "") / "sundance.json"
+    if getattr(a, "dir", None):
+        from .store import migrate_legacy
+        migrate_legacy(a.dir)
+    man = Path(getattr(a, "dir", None) or "") / "othys.json"
     if has_mlx and getattr(a, "dir", None) and man.exists():
         try:
             if json.loads(man.read_text()).get("arch") == "mlx_lm":
@@ -61,7 +64,7 @@ def _data(a, store):
     vocab = cfg.get("vocab_size") or cfg.get("text_config", {}).get("vocab_size", 0)
     if str(a.data).endswith(".jsonl"):
         if man.get("arch") != "mlx_lm":
-            sys.exit("Chat (.jsonl) data needs a model imported with `sundance import` (it needs the tokenizer)")
+            sys.exit("Chat (.jsonl) data needs a model imported with `othys import` (it needs the tokenizer)")
         return D.ChatData(a.data, store.root / "source", accumulate=a.accumulate, seed=a.seed, max_len=a.max_len)
     if a.data == "synthetic":
         return D.MarkovData(vocab, a.seq, a.batch, a.seed)
@@ -303,7 +306,7 @@ def _need_dir(a):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="sundance",
+    p = argparse.ArgumentParser(prog="othys",
                                 description="Train and fine-tune models bigger than your memory, on Apple MLX.")
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -412,7 +415,7 @@ def main(argv=None):
     s.set_defaults(fn=cmd_bench)
 
     s = sub.add_parser("soak", help="sustained out-of-core training with correctness checks and a report")
-    s.add_argument("--dir", default="sundance-soak")
+    s.add_argument("--dir", default="othys-soak")
     s.add_argument("--model-gb", type=float, default=2.0, help="size of the weights to train out of core")
     s.add_argument("--minutes", type=float, default=15.0)
     s.add_argument("--seq", type=int, default=128)
@@ -438,13 +441,13 @@ def main(argv=None):
     s.add_argument("--cache-gb", type=float, default=None,
                    help="memory for keeping the model loaded (default: the model's size, up to 60%% of RAM)")
     s.add_argument("--seed", type=int, default=0)
-    s.set_defaults(fn=lambda a: __import__("sundance.chat", fromlist=["run"]).run(a))
+    s.set_defaults(fn=lambda a: __import__("othys.chat", fromlist=["run"]).run(a))
 
     s = sub.add_parser("import-peft", help="add a Hugging Face PEFT LoRA adapter to an imported model")
     s.add_argument("adapter", help="folder with adapter_config.json and adapter_model.safetensors")
     s.add_argument("dir", help="the imported base model")
     s.add_argument("--system-file", help="save this as the model's default chat system prompt")
-    s.set_defaults(fn=lambda a: __import__("sundance.bridge", fromlist=["import_peft"]).import_peft(
+    s.set_defaults(fn=lambda a: __import__("othys.bridge", fromlist=["import_peft"]).import_peft(
         a.adapter, a.dir, system_file=a.system_file))
 
     a = p.parse_args(argv)
@@ -453,10 +456,10 @@ def main(argv=None):
         a.fn(a)
     except ModuleNotFoundError as e:
         if e.name and e.name.split(".")[0] in ("mlx", "mlx_lm"):
-            sys.exit(f"`sundance {a.cmd}` needs the MLX backend, which runs on Apple silicon Macs "
+            sys.exit(f"`othys {a.cmd}` needs the MLX backend, which runs on Apple silicon Macs "
                      f"(missing module: {e.name}). On Windows and Linux use --backend torch where available.")
         if e.name and e.name.split(".")[0] == "torch":
-            sys.exit("The PyTorch backend needs PyTorch: pip install \"open-sundance[torch]\"")
+            sys.exit("The PyTorch backend needs PyTorch: pip install \"open-othys[torch]\"")
         raise
     except RuntimeError as e:
         from .edition import EditionError

@@ -3,8 +3,8 @@ requires = ["maturin>=1.8,<2"]
 build-backend = "maturin"
 
 [project]
-name = "open-sundance"
-version = "0.6.0"
+name = "open-othys"
+version = "0.7.0"
 description = "Train and fine-tune models bigger than your memory on one GPU or Mac. Rust core; MLX on Apple silicon, PyTorch on Windows and Linux."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -35,16 +35,16 @@ dev = ["pytest", "safetensors>=0.4", "tokenizers", "transformers",
        "mlx-lm>=0.32; sys_platform == 'darwin' and platform_machine == 'arm64'"]
 
 [project.urls]
-Homepage = "https://github.com/insanityvrr-dot/open-sundance"
-Documentation = "https://github.com/insanityvrr-dot/open-sundance/blob/main/docs/DESIGN.md"
-Issues = "https://github.com/insanityvrr-dot/open-sundance/issues"
+Homepage = "https://github.com/insanityvrr-dot/open-othys"
+Documentation = "https://github.com/insanityvrr-dot/open-othys/blob/main/docs/DESIGN.md"
+Issues = "https://github.com/insanityvrr-dot/open-othys/issues"
 
 [project.scripts]
-sundance = "sundance.cli:main"
+othys = "othys.cli:main"
 
 [tool.maturin]
-module-name = "sundance._core"
-python-packages = ["sundance"]
+module-name = "othys._core"
+python-packages = ["othys"]
 features = ["extension-module"]
 exclude = ["tests/**", "assets/**", "docs/**", "src/tests.rs"]
 

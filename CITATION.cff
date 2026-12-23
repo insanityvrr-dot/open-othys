@@ -1,11 +1,11 @@
 cff-version: 1.2.0
-message: "If you use Sundance in your work, please cite it."
-title: "Open Sundance: training models bigger than memory"
+message: "If you use Othys in your work, please cite it."
+title: "Open Othys: training models bigger than memory"
 type: software
 authors:
   - name: "The Tinker Group LLC"
 license: BUSL-1.1
 version: 0.6.0
 date-released: 2026-12-16
-repository-code: "https://github.com/insanityvrr-dot/open-sundance"
+repository-code: "https://github.com/insanityvrr-dot/open-othys"
 keywords: [machine learning, out-of-core training, MLX, PyTorch, LoRA]

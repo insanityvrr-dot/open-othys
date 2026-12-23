@@ -6,8 +6,8 @@ import os
 import numpy as np
 import pytest
 
-from sundance import _core
-from sundance.store import ShardStore
+from othys import _core
+from othys.store import ShardStore
 
 DTYPES = [("F32", np.float32), ("F64", np.float64), ("F16", np.float16), ("I64", np.int64),
           ("I32", np.int32), ("I16", np.int16), ("I8", np.int8), ("U8", np.uint8)]
@@ -40,7 +40,7 @@ def test_core_files_match_the_reference_safetensors_library(tmp_path):
 
 def test_torch_round_trip_every_dtype(tmp_path):
     torch = pytest.importorskip("torch")
-    from sundance.pt.store import TorchShardStore
+    from othys.pt.store import TorchShardStore
     store = TorchShardStore(tmp_path / "m", create=True)
     flat = {
         "f32": torch.randn(4, 3), "bf16": torch.randn(7).to(torch.bfloat16), "f16": torch.randn(2, 2).half(),
@@ -73,7 +73,7 @@ def test_mlx_stream_writer_files_load_in_mlx(tmp_path):
 
 def test_staged_shards_survive_a_crash_only_once_journalled(tmp_path):
     torch = pytest.importorskip("torch")
-    from sundance.pt.store import TorchShardStore
+    from othys.pt.store import TorchShardStore
     root = tmp_path / "m"
     s = TorchShardStore(root, create=True)
     s.save_direct("blk", {"w": torch.zeros(3)})
@@ -93,7 +93,7 @@ def test_staged_shards_survive_a_crash_only_once_journalled(tmp_path):
 
 def test_scan_finds_nan_and_inf(tmp_path):
     torch = pytest.importorskip("torch")
-    from sundance.pt.store import TorchShardStore
+    from othys.pt.store import TorchShardStore
     s = TorchShardStore(tmp_path / "m", create=True)
     s.save_direct("good", {"w": torch.randn(10)})
     s.save_direct("bad", {"w": torch.tensor([1.0, float("nan")]), "h": torch.tensor([float("inf")]).bfloat16(),
@@ -120,9 +120,20 @@ def test_prefetcher_accepts_work(tmp_path):
 
 @pytest.mark.parametrize("var", ["WORLD_SIZE", "OMPI_COMM_WORLD_SIZE"])
 def test_refuses_to_run_as_one_of_several_processes(monkeypatch, var):
-    from sundance.edition import EditionError, check_single_device
+    from othys.edition import EditionError, check_single_device
     monkeypatch.setenv(var, "4")
     with pytest.raises(EditionError, match="Enterprise"):
         check_single_device()
     monkeypatch.setenv(var, "1")
     check_single_device()
+
+
+def test_legacy_sundance_model_is_migrated(tmp_path):
+    """A model folder made before the rename (sundance.json) opens as an Othys model."""
+    from othys.store import LEGACY_MANIFEST, MANIFEST, ShardStore
+    st = ShardStore(tmp_path / "m", create=True)
+    st.commit({"step": 7})
+    (tmp_path / "m" / MANIFEST).rename(tmp_path / "m" / LEGACY_MANIFEST)
+    again = ShardStore(tmp_path / "m")
+    assert again.manifest["step"] == 7
+    assert (tmp_path / "m" / MANIFEST).exists() and not (tmp_path / "m" / LEGACY_MANIFEST).exists()

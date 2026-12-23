@@ -2,7 +2,7 @@
 
 ``run_all`` trains small models both ways and requires matching losses and
 weights, then checks exact resume and crash recovery. It is what
-``sundance verify`` runs, and the test-suite uses the same reference model.
+``othys verify`` runs, and the test-suite uses the same reference model.
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ class Monolith(nn.Module):
 
 
 def load_monolith(root) -> Monolith:
-    """Assemble the whole model in memory from a Sundance store."""
+    """Assemble the whole model in memory from an Othys store."""
     store = ShardStore(root)
     cfg = Config.from_dict(store.manifest["config"])
     m = Monolith(cfg)
@@ -139,8 +139,8 @@ def _reference(root, data, steps, optimizer):
 _CRASH = textwrap.dedent("""
     import os, sys
     sys.path.insert(0, {src!r})
-    from sundance import Trainer, OptConfig
-    from sundance.data import MarkovData
+    from othys import Trainer, OptConfig
+    from othys.data import MarkovData
     data = MarkovData(64, 16, 4)
     tr = Trainer({root!r}, opt=OptConfig(lr=1e-3, weight_decay=0.01, decay_min_ndim=0))
     for s in range(3):
@@ -166,7 +166,7 @@ def run_all(workdir=None, log=print) -> list:
     from .model import create
     from .optim import OptConfig
 
-    tmp = Path(workdir or tempfile.mkdtemp(prefix="sundance-verify-"))
+    tmp = Path(workdir or tempfile.mkdtemp(prefix="othys-verify-"))
     tmp.mkdir(parents=True, exist_ok=True)
     results = []
     adam = dict(lr=1e-3, weight_decay=0.01, decay_min_ndim=0)

@@ -1,5 +1,5 @@
 """Self-checks for the PyTorch backend: streamed training must equal ordinary
-in-memory PyTorch training. Run with `sundance verify --backend torch`."""
+in-memory PyTorch training. Run with `othys verify --backend torch`."""
 
 from __future__ import annotations
 
@@ -134,9 +134,9 @@ SGD = OptConfig(kind="sgd", lr=0.05, weight_decay=0)
 _CRASH = textwrap.dedent("""
     import os, sys
     sys.path.insert(0, {src!r})
-    from sundance.optim import OptConfig
-    from sundance.data import MarkovData
-    from sundance.pt import Trainer
+    from othys.optim import OptConfig
+    from othys.data import MarkovData
+    from othys.pt import Trainer
     data = MarkovData(64, 16, 4)
     tr = Trainer({root!r}, opt=OptConfig(lr=1e-3, weight_decay=0.01, decay_min_ndim=0), device="cpu")
     for s in range(3):
@@ -154,9 +154,9 @@ _CRASH = textwrap.dedent("""
 
 
 def run_all(workdir=None, log=print, device: str = "cpu") -> list:
-    """``device`` is where Sundance trains; the reference always runs on the CPU in float32."""
+    """``device`` is where Othys trains; the reference always runs on the CPU in float32."""
     from ..data import MarkovData
-    tmp = Path(workdir or tempfile.mkdtemp(prefix="sundance-verify-pt-"))
+    tmp = Path(workdir or tempfile.mkdtemp(prefix="othys-verify-pt-"))
     results = []
 
     def check(name, fn):

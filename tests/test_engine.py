@@ -18,10 +18,10 @@ import numpy as np
 import pytest
 from mlx.utils import tree_flatten, tree_unflatten
 
-from sundance import Config, LoRAConfig, OptConfig, Trainer, create
-from sundance.data import MarkovData
-from sundance.lora import wrap_lora
-from sundance.store import ShardStore
+from othys import Config, LoRAConfig, OptConfig, Trainer, create
+from othys.data import MarkovData
+from othys.lora import wrap_lora
+from othys.store import ShardStore
 
 from _ref import load_monolith, loss_fn
 
@@ -51,7 +51,7 @@ def run_reference(root, data, steps, optimizer, start=0):
     return losses, dict(tree_flatten(ref.parameters()))
 
 
-def run_sundance(root, data, steps, start=0, **kw):
+def run_othys(root, data, steps, start=0, **kw):
     kw.setdefault("opt", OptConfig(**ADAM))
     with Trainer(root, **kw) as tr:
         assert tr.step == start
@@ -69,7 +69,7 @@ def test_dense_adamw_matches_in_memory_training(dense):
     root, data = dense
     ref_losses, ref_params = run_reference(
         root, data, 8, optim.AdamW(learning_rate=1e-3, weight_decay=0.01, bias_correction=True))
-    losses = run_sundance(root, data, 8)
+    losses = run_othys(root, data, 8)
     assert np.allclose(losses, ref_losses, atol=TOL)
     assert max_diff(params_of(root), ref_params) < TOL
 
@@ -77,7 +77,7 @@ def test_dense_adamw_matches_in_memory_training(dense):
 def test_sgd_matches_in_memory_training(dense):
     root, data = dense
     ref_losses, ref_params = run_reference(root, data, 6, optim.SGD(learning_rate=0.05))
-    losses = run_sundance(root, data, 6, opt=OptConfig(kind="sgd", lr=0.05, weight_decay=0))
+    losses = run_othys(root, data, 6, opt=OptConfig(kind="sgd", lr=0.05, weight_decay=0))
     assert np.allclose(losses, ref_losses, atol=TOL)
     assert max_diff(params_of(root), ref_params) < TOL
 
@@ -93,7 +93,7 @@ def test_engine_options_do_not_change_the_result(dense, kw):
     root, data = dense
     ref_losses, ref_params = run_reference(
         root, data, 6, optim.AdamW(learning_rate=1e-3, weight_decay=0.01, bias_correction=True))
-    losses = run_sundance(root, data, 6, **kw)
+    losses = run_othys(root, data, 6, **kw)
     assert np.allclose(losses, ref_losses, atol=TOL)
     assert max_diff(params_of(root), ref_params) < TOL
 
@@ -103,7 +103,7 @@ def test_moe_sgd_matches_dense_reference(tmp_path):
     create(root, Config(vocab_size=64, d_model=64, n_layers=2, n_heads=4, d_ff=96, n_experts=8, top_k=2))
     data = MarkovData(64, 12, 3)
     ref_losses, ref_params = run_reference(root, data, 6, optim.SGD(learning_rate=0.05))
-    losses = run_sundance(root, data, 6, opt=OptConfig(kind="sgd", lr=0.05, weight_decay=0))
+    losses = run_othys(root, data, 6, opt=OptConfig(kind="sgd", lr=0.05, weight_decay=0))
     assert np.allclose(losses, ref_losses, atol=TOL)
     assert max_diff(params_of(root), ref_params) < TOL
 
@@ -114,7 +114,7 @@ def test_moe_adamw_matches_when_all_experts_are_used(tmp_path):
     data = MarkovData(64, 12, 3)
     ref_losses, ref_params = run_reference(
         root, data, 6, optim.AdamW(learning_rate=1e-3, weight_decay=0.01, bias_correction=True))
-    losses = run_sundance(root, data, 6)
+    losses = run_othys(root, data, 6)
     assert np.allclose(losses, ref_losses, atol=TOL)
     assert max_diff(params_of(root), ref_params) < TOL
 
@@ -138,8 +138,8 @@ def test_resume_is_exact(dense):
     root, data = dense
     ref_losses, ref_params = run_reference(
         root, data, 8, optim.AdamW(learning_rate=1e-3, weight_decay=0.01, bias_correction=True))
-    a = run_sundance(root, data, 3)
-    b = run_sundance(root, data, 5, start=3)
+    a = run_othys(root, data, 3)
+    b = run_othys(root, data, 5, start=3)
     assert np.allclose(a + b, ref_losses, atol=TOL)
     assert max_diff(params_of(root), ref_params) < TOL
 
@@ -147,9 +147,9 @@ def test_resume_is_exact(dense):
 CRASH = textwrap.dedent("""
     import os, sys
     sys.path.insert(0, {src!r})
-    from sundance import Trainer, OptConfig
-    from sundance.data import MarkovData
-    import sundance.engine as E
+    from othys import Trainer, OptConfig
+    from othys.data import MarkovData
+    import othys.engine as E
     data = MarkovData(64, 16, 4)
     tr = Trainer({root!r}, opt=OptConfig(lr=1e-3, weight_decay=0.01, decay_min_ndim=0))
     for s in range(3):
@@ -178,7 +178,7 @@ def test_crash_mid_step_rolls_back_and_training_continues_exactly(dense):
     assert store.recovered == "rolled_back"
     assert store.manifest["step"] == 3
     assert not list((Path(root) / "shards").glob("*.next.safetensors"))
-    losses = run_sundance(root, data, 3, start=3)
+    losses = run_othys(root, data, 3, start=3)
     assert np.allclose(losses, ref_losses[3:], atol=TOL)
     assert max_diff(params_of(root), ref_params) < TOL
 
@@ -194,7 +194,7 @@ def test_crash_during_commit_rolls_forward(dense):
     store = tr.store
     names = sorted(store.pending)
     # Reproduce a commit that died after the journal and half of the renames.
-    from sundance.store import _atomic_json, JOURNAL
+    from othys.store import _atomic_json, JOURNAL
     _atomic_json(Path(root) / JOURNAL,
                  {"manifest": {**store.manifest, "step": 2, "opt": tr.opt.to_dict()}, "names": names})
     for n in names[: len(names) // 2]:

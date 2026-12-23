@@ -11,7 +11,7 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-pub const MANIFEST: &str = "sundance.json";
+pub const MANIFEST: &str = "othys.json";
 pub const JOURNAL: &str = "COMMIT.json";
 
 pub fn final_path(dir: &Path, name: &str) -> PathBuf {

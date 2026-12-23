@@ -34,7 +34,7 @@ impl Prefetcher {
     pub fn new(depth: usize) -> Self {
         let (tx, rx) = sync_channel::<String>(depth.max(1));
         thread::Builder::new()
-            .name("sundance-prefetch".into())
+            .name("othys-prefetch".into())
             .spawn(move || {
                 for path in rx {
                     warm(&path);

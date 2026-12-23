@@ -1,6 +1,6 @@
-"""``sundance chat``: talk to an imported model from the terminal.
+"""``othys chat``: talk to an imported model from the terminal.
 
-The model is streamed through Sundance exactly as in training. By default as
+The model is streamed through Othys exactly as in training. By default as
 much of it as fits in 60% of RAM stays in memory, so a model that fits answers
 at full speed, and one that does not still runs, more slowly, from the SSD.
 """
@@ -83,7 +83,7 @@ class Chat:
         store = ShardStore(self.root)
         man = store.manifest
         if man.get("arch") != "mlx_lm" or not (self.root / "source" / "tokenizer.json").exists():
-            raise SystemExit("chat needs a model imported with `sundance import` (it needs the tokenizer)")
+            raise SystemExit("chat needs a model imported with `othys import` (it needs the tokenizer)")
         names = store.names()
         weights = sum(store.size(n) for n in names if not n.endswith(".opt") and not n.startswith("adapters"))
         if cache_gb is None:
@@ -214,7 +214,7 @@ class Chat:
         where = ("fully in memory" if self.cache_gb >= self.weights_gb
                  else f"{self.cache_gb:.1f} GB in memory, the rest streamed from the SSD")
         name = self.root.name
-        lines = [f"{BOLD}Sundance chat{RESET}  {name}  ({self.weights_gb:.1f} GB, {where})"]
+        lines = [f"{BOLD}Othys chat{RESET}  {name}  ({self.weights_gb:.1f} GB, {where})"]
         if self.use_adapters:
             src = self.tr.store.manifest.get("lora_source", {}).get("path", "trained adapters")
             lines.append(f"Adapter: {Path(src).name if '/' in str(src) else src}{self.adapter_note}")

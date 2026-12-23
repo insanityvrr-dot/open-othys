@@ -1,6 +1,6 @@
 # Code of conduct
 
-Sundance is built by and for people who like making things. Be kind, be
+Othys is built by and for people who like making things. Be kind, be
 patient with newcomers, assume good intent, and keep criticism about the work,
 not the person. Harassment, insults and discrimination aren't welcome here.
 

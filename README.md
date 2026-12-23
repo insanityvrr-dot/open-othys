@@ -1,20 +1,21 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Sundance: train models bigger than your memory" width="100%">
+  <img src="assets/banner.png" alt="Othys: train models bigger than your memory" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/insanityvrr-dot/open-sundance/actions/workflows/ci.yml"><img alt="tests" src="https://github.com/insanityvrr-dot/open-sundance/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="LICENSING.md"><img alt="License: BSL 1.1" src="https://img.shields.io/badge/license-BSL%201.1-7C5CFF"></a>
+  <a href="https://github.com/insanityvrr-dot/open-othys/actions/workflows/ci.yml"><img alt="tests" src="https://github.com/insanityvrr-dot/open-othys/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSING.md"><img alt="License: BSL 1.1" src="https://img.shields.io/badge/license-BSL%201.1-A044FF"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-36D6FF">
-  <img alt="Rust core" src="https://img.shields.io/badge/core-Rust-DEA584">
-  <img alt="MLX and PyTorch" src="https://img.shields.io/badge/backends-MLX%20%C2%B7%20PyTorch-FFB547">
-  <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-FF6A3D">
+  <img alt="Rust core" src="https://img.shields.io/badge/core-Rust-FF9A3C">
+  <img alt="MLX and PyTorch" src="https://img.shields.io/badge/backends-MLX%20%C2%B7%20PyTorch-4F7BFF">
+  <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-00D9F5">
 </p>
 
 <p align="center">
   <b>Your model doesn't fit in memory? Train it anyway.</b><br>
-  Sundance streams a model through your GPU one block at a time,<br>
-  so the size you can train is set by your SSD, not your RAM.
+  Othys streams a model through your GPU one block at a time,<br>
+  so the size you can train is set by your SSD, not your RAM.<br>
+  <sub>Formerly <i>Sundance</i>. Website: <a href="https://othys.ai">othys.ai</a></sub>
 </p>
 
 <p align="center">
@@ -28,7 +29,7 @@
 
 ---
 
-## ✨ Why Sundance
+## ✨ Why Othys
 
 - **🧠 Bigger than memory.** Weights *and* optimizer state live on disk. Measured: a
   798M-parameter model with **8.9 GB** of training state, trained from scratch at
@@ -49,7 +50,7 @@
   adapters on a laptop.
 
 <p align="center">
-  <img src="assets/terminal.png" alt="sundance verify and a training run in a terminal" width="88%">
+  <img src="assets/terminal.png" alt="othys verify and a training run in a terminal" width="88%">
 </p>
 
 ## 💻 Requirements
@@ -69,7 +70,7 @@ toolchain ([rustup.rs](https://rustup.rs)).
 The Community edition uses one GPU; multi-GPU and multi-machine training is in the
 [Enterprise edition](#-editions).
 
-**What has to fit in memory.** Sundance holds one block at a time: a transformer layer,
+**What has to fit in memory.** Othys holds one block at a time: a transformer layer,
 or the embedding or output layer. That block, not the whole model, has to fit in RAM
 (Mac) or GPU memory (PC). Training every weight takes about 16 bytes per parameter of
 that block, for the weights, gradients and two AdamW moments in float32, plus
@@ -90,8 +91,8 @@ SSD write endurance (see [Honest numbers](#-honest-numbers)).
 with 16 GB uses 7.2 GB of memory and takes about 6 minutes per step of 4 examples
 (about 13 tokens/s).
 
-**Check your machine:** `sundance verify` (about a minute) confirms the engine trains
-correctly on your hardware, and `sundance bench` measures its compute and disk speed.
+**Check your machine:** `othys verify` (about a minute) confirms the engine trains
+correctly on your hardware, and `othys bench` measures its compute and disk speed.
 
 ## 🚀 Quick start
 
@@ -99,23 +100,23 @@ Check the [requirements](#-requirements) first.
 
 ```bash
 # Apple silicon Mac
-pip install "open-sundance[import]" --find-links https://github.com/insanityvrr-dot/open-sundance/releases/expanded_assets/v0.6.0
+pip install "open-othys[import]" --find-links https://github.com/insanityvrr-dot/open-othys/releases/expanded_assets/v0.7.0
 
 # Windows or Linux: install PyTorch for your GPU first (https://pytorch.org/get-started/locally/), then
-pip install "open-sundance[torch]" --find-links https://github.com/insanityvrr-dot/open-sundance/releases/expanded_assets/v0.6.0
+pip install "open-othys[torch]" --find-links https://github.com/insanityvrr-dot/open-othys/releases/expanded_assets/v0.7.0
 ```
 
-These install prebuilt wheels from the [latest release](https://github.com/insanityvrr-dot/open-sundance/releases).
+These install prebuilt wheels from the [latest release](https://github.com/insanityvrr-dot/open-othys/releases).
 To build from source instead, install [Rust](https://rustup.rs) and run
-`pip install "open-sundance[torch] @ git+https://github.com/insanityvrr-dot/open-sundance"`.
+`pip install "open-othys[torch] @ git+https://github.com/insanityvrr-dot/open-othys"`.
 
 Check the engine on *your* machine (about a minute), then train:
 
 ```bash
-sundance verify                                       # streamed training vs in-memory training
-sundance init my-model --params 2e9                   # a 2B-parameter model, written block by block
-sundance train my-model --data corpus.txt --steps 1000 --accumulate 8
-sundance sample my-model --prompt "Once upon a time"
+othys verify                                       # streamed training vs in-memory training
+othys init my-model --params 2e9                   # a 2B-parameter model, written block by block
+othys train my-model --data corpus.txt --steps 1000 --accumulate 8
+othys sample my-model --prompt "Once upon a time"
 ```
 
 Press Ctrl-C at any time. Run the same command again and it resumes exactly where it stopped.
@@ -148,15 +149,15 @@ and SSD-wear models.
 | Micro-batches, exact global clipping, time budgets, keep-best | ✅ | ✅ |
 | Continue a model trained on the other backend | ✅ | ✅ |
 | Import mlx-lm models: Llama, Mistral, Qwen 2/3, Gemma 1–4, Phi-3, OLMo 2, Granite, Cohere, StarCoder 2 (incl. 4/8-bit) | ✅ | coming |
-| Hugging Face PEFT adapters, chat-data fine-tuning, `sundance chat` | ✅ | coming |
+| Hugging Face PEFT adapters, chat-data fine-tuning, `othys chat` | ✅ | coming |
 
 ### Fine-tune a model bigger than memory (Mac)
 
 ```bash
-sundance import ~/models/Llama-3.3-70B-Instruct-4bit llama70b
-sundance train llama70b --mode lora --data chats.jsonl --eval-data eval.jsonl \
+othys import ~/models/Llama-3.3-70B-Instruct-4bit llama70b
+othys train llama70b --mode lora --data chats.jsonl --eval-data eval.jsonl \
     --accumulate 4 --steps 1000 --keep-best --time-budget-hours 48
-sundance chat llama70b
+othys chat llama70b
 ```
 
 Chat data (`{"messages": [...]}` per line) is rendered with the model's own chat
@@ -165,20 +166,20 @@ template, and only the replies count towards the loss.
 ### Pick the backend and GPU yourself
 
 ```bash
-sundance train my-model --data corpus.txt --backend torch --device cuda
+othys train my-model --data corpus.txt --backend torch --device cuda
 ```
 
 ## 📏 Honest numbers
 
-- **Sundance changes how big a model fits, not how fast your chip computes.** Run
-  `sundance bench` to see your machine's compute and disk speed.
+- **Othys changes how big a model fits, not how fast your chip computes.** Run
+  `othys bench` to see your machine's compute and disk speed.
 - **Training from scratch rewrites the model every step.** AdamW writes about 3× the
   weights per step: 30 GB for a 10 GB model. Use `--accumulate`, a cache with
   `--checkpoint-every`, mixture-of-experts models, or adapters to spare your SSD.
 - **Adapter fine-tuning writes almost nothing,** which is why it's the way to work
   with very large models.
 - **Tested on every commit** on macOS, Linux and Windows. PyTorch runs on the CPU in
-  CI. On an NVIDIA GPU, run `sundance verify --backend torch --device cuda` and tell
+  CI. On an NVIDIA GPU, run `othys verify --backend torch --device cuda` and tell
   us how it went.
 
 ## 🏢 Editions
@@ -202,7 +203,7 @@ Yes, up to floating-point rounding. The algorithm is reverse-mode differentiatio
 applied one block at a time; the argument is in [docs/DESIGN.md](docs/DESIGN.md#43-correctness).
 The test suite compares losses and every weight with in-memory training after
 several steps: dense and mixture-of-experts models, adapters, micro-batches,
-clipping, resuming and crash recovery. `sundance verify` runs those checks on your machine.
+clipping, resuming and crash recovery. `othys verify` runs those checks on your machine.
 </details>
 
 <details>
@@ -234,7 +235,7 @@ result against training on one.
 
 Yes, on one device: one GPU, one Mac or one computer's CPU, in production and
 commercially. Running several separate jobs, each on its own device, is fine too.
-Training one model across several GPUs or machines, or offering Sundance as a
+Training one model across several GPUs or machines, or offering Othys as a
 hosted service, needs the Enterprise licence. The details are in [LICENSING.md](LICENSING.md).
 </details>
 
@@ -255,7 +256,7 @@ Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Wi
 `pip install -e ".[dev,torch]" && cargo test --no-default-features && pytest`.
 
 <p align="center">
-  <b>If Sundance helps you train something you couldn't before, give it a ⭐. It helps other people find it.</b>
+  <b>If Othys helps you train something you couldn't before, give it a ⭐. It helps other people find it.</b>
 </p>
 
 ---

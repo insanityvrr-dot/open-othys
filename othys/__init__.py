@@ -1,12 +1,12 @@
-"""Sundance: train and fine-tune models bigger than your memory.
+"""Othys: train and fine-tune models bigger than your memory.
 
 Two backends share one on-disk model format:
-  * MLX (Apple silicon)            - sundance.Trainer, sundance.create
-  * PyTorch (Windows/Linux/macOS)  - sundance.pt.Trainer, sundance.pt.create
-Names are imported lazily so `import sundance` works with only one installed.
+  * MLX (Apple silicon)            - othys.Trainer, othys.create
+  * PyTorch (Windows/Linux/macOS)  - othys.pt.Trainer, othys.pt.create
+Names are imported lazily so `import othys` works with only one installed.
 """
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 _MLX = {"Trainer": ".engine", "create": ".model", "OptConfig": ".optim", "LoRAConfig": ".lora",
         "ShardStore": ".store", "Config": ".config"}

@@ -1,7 +1,7 @@
 """Edition checks.
 
-Open Sundance (Community) trains on one device: one GPU, or one Apple silicon
-Mac. Training across several GPUs or machines is Sundance Enterprise, under a
+Open Othys (Community) trains on one device: one GPU, or one Apple silicon
+Mac. Training across several GPUs or machines is Othys Enterprise, under a
 commercial licence (see LICENSING.md). Using this code on several devices in
 production is not permitted by the Business Source License grant.
 """
@@ -22,8 +22,8 @@ class EditionError(RuntimeError):
 
 
 def _message(what: str) -> str:
-    return (f"{what}. Open Sundance (Community) trains on one GPU or one Mac. "
-            f"Multi-GPU and multi-machine training is Sundance Enterprise: talk to us at {SALES} "
+    return (f"{what}. Open Othys (Community) trains on one GPU or one Mac. "
+            f"Multi-GPU and multi-machine training is Othys Enterprise: talk to us at {SALES} "
             f"(see LICENSING.md).")
 
 

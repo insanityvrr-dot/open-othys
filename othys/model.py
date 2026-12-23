@@ -1,4 +1,4 @@
-"""Sundance's native decoder-only transformer, built as independent stages."""
+"""Othys's native decoder-only transformer, built as independent stages."""
 
 from __future__ import annotations
 

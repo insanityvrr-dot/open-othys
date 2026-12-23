@@ -1,6 +1,6 @@
-# Sundance design
+# Othys design
 
-This document specifies how Sundance works: its goals, its storage format, the
+This document specifies how Othys works: its goals, its storage format, the
 algorithms it runs, why they produce the same results as ordinary training,
 and the cost model that governs what it can do on a given machine.
 
@@ -37,7 +37,7 @@ and the cost model that governs what it can do on a given machine.
 | G5 | Portability: one model format across Apple silicon and Windows/Linux GPUs | Two backends, identical names, shapes and maths (§14) |
 | G6 | Simplicity: plain files a person can inspect | safetensors shards and a JSON manifest (§3) |
 
-**Non-goals.** Sundance does not make a chip compute faster. Every step does
+**Non-goals.** Othys does not make a chip compute faster. Every step does
 the same arithmetic as ordinary training plus one recomputed forward pass, and
 adds disk traffic. It trades speed for capacity.
 
@@ -47,22 +47,22 @@ adds disk traffic. It trades speed for capacity.
 
 ```mermaid
 flowchart TB
-    CLI["sundance CLI<br/>init · import · train · chat · verify · bench"] --> T
+    CLI["othys CLI<br/>init · import · train · chat · verify · bench"] --> T
     subgraph Engine
         T["Trainer<br/>step loop · optimizer · adapters"] --> S["Stages<br/>embed · blocks · experts · head"]
         S --> C["BlockCache<br/>byte budget · write-back"]
         C --> ST["ShardStore<br/>staging · journal · recovery"]
-        ST --> R["Rust core (sundance._core)<br/>file format · commits · read-ahead · scans"]
+        ST --> R["Rust core (othys._core)<br/>file format · commits · read-ahead · scans"]
     end
     D["Data<br/>text · tokens · chat JSONL"] --> T
-    R --> F[("Model directory<br/>shards/*.safetensors<br/>sundance.json")]
+    R --> F[("Model directory<br/>shards/*.safetensors<br/>othys.json")]
     T -. backend .-> MLX["MLX<br/>Apple silicon"]
     T -. backend .-> PT["PyTorch<br/>CUDA · MPS · CPU"]
 ```
 
 | Component | Responsibility | Module |
 |---|---|---|
-| Rust core | Shard file format (read, write, stream), crash-safe commit and recovery, read-ahead, integrity scan; runs without Python's global lock | `src/` → `sundance._core` |
+| Rust core | Shard file format (read, write, stream), crash-safe commit and recovery, read-ahead, integrity scan; runs without Python's global lock | `src/` → `othys._core` |
 | ShardStore | Python face of the core: names, staging, statistics; hands tensors to the framework | `store.py`, `pt/store.py` |
 | BlockCache | Keeps recently used shards in memory up to a byte budget; writes dirty shards back on eviction or checkpoint | `store.py` |
 | Stage | One unit of the model that can run forward and backward on its own | `stages.py`, `pt/engine.py` |
@@ -78,7 +78,7 @@ A model is a directory:
 
 ```
 my-model/
-├── sundance.json            manifest: format, architecture, config, step, optimizer, adapter config
+├── othys.json            manifest: format, architecture, config, step, optimizer, adapter config
 ├── COMMIT.json              journal; exists only while a commit is in progress
 ├── shards/
 │   ├── embed.safetensors
@@ -103,14 +103,14 @@ update). The adapters shard holds `<stage>/<module>.lora_a` and `.lora_b`.
 | Field | Meaning |
 |---|---|
 | `format` | Store format version (1) |
-| `arch` | `native` (Sundance's transformer) or `mlx_lm` (imported) |
+| `arch` | `native` (Othys's transformer) or `mlx_lm` (imported) |
 | `config` | Model configuration |
 | `step` | Number of committed optimizer steps |
 | `opt` | Optimizer configuration used |
 | `lora` | Adapter configuration, if adapters exist |
 | `state_id` | Identity of the committed state (used to tell copies apart) |
 
-**Invariant S1.** The committed shards together with `sundance.json` describe
+**Invariant S1.** The committed shards together with `othys.json` describe
 the model exactly as it was after step `step`. Files ending `.next` or `.tmp`
 are never part of the committed state.
 
@@ -125,7 +125,7 @@ $\theta_1, \dots, \theta_L$, followed by a head that produces the loss:
 
 $$a_0 = x,\qquad a_i = h_i(a_{i-1};\ \theta_i),\qquad \ell = \mathrm{loss}(a_L;\ \theta_{\text{head}},\ y)$$
 
-For Sundance's native transformer the stages are the embedding, each
+For Othys's native transformer the stages are the embedding, each
 transformer block (or, in a mixture-of-experts model, each attention half and
 each expert layer), and the output head. Each stage is stored in its own shard.
 
@@ -197,7 +197,7 @@ for the same reads and writes.
 
 Ordinary training costs one forward and one backward pass, roughly
 $2N + 4N = 6N$ floating-point operations per token for $N$ parameters.
-Sundance adds one recomputed forward pass, roughly $8N$ per token, a factor of
+Othys adds one recomputed forward pass, roughly $8N$ per token, a factor of
 about 4/3. (This is the same trade as activation checkpointing.)
 
 ---
@@ -259,7 +259,7 @@ stateDiagram-v2
     [*] --> Staging: updates written as .next
     Staging --> Journaled: write COMMIT.json (new manifest + list of names), fsync, atomic rename
     Journaled --> Renamed: rename each .next over its live file
-    Renamed --> Committed: write sundance.json atomically
+    Renamed --> Committed: write othys.json atomically
     Committed --> [*]: delete COMMIT.json
 ```
 
@@ -447,7 +447,7 @@ ends within $10^{-4}$ of training on one.
 
 ## 15. Verification
 
-Every claim above is checked by comparing Sundance with a straightforward
+Every claim above is checked by comparing Othys with a straightforward
 in-memory implementation that holds the whole model:
 
 | Property | Reference | Tolerance |
@@ -466,7 +466,7 @@ in-memory implementation that holds the whole model:
 | File format | the reference `safetensors` library, both directions | bit-exact |
 | Commits and recovery | crash states built on disk (Rust unit tests) | exact |
 
-`sundance verify` runs the core checks on the user's own machine.
+`othys verify` runs the core checks on the user's own machine.
 
 ---
 

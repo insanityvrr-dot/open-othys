@@ -2,7 +2,7 @@
 
 ``import_model`` splits an mlx-lm model directory into per-block shards without
 ever loading the whole model, so a model larger than memory can be imported.
-The block architecture itself comes from mlx-lm, so Sundance only orchestrates.
+The block architecture itself comes from mlx-lm, so Othys only orchestrates.
 
 Verified against mlx-lm for the families in ``FAMILIES``: Llama (and Mistral),
 Qwen 2 and 3, Phi-3, OLMo 2, StarCoder 2, Cohere, Granite, and Gemma 1, 2 and 3.
@@ -59,7 +59,7 @@ def _gemma4_inner(mod, config):
 def _gemma4_check(a):
     if a.hidden_size_per_layer_input or a.num_kv_shared_layers:
         raise ValueError("This Gemma 4 variant uses per-layer inputs or shares key/values between layers "
-                         "(the small E2B/E4B models). Sundance supports the 12B/27B-style variants without them.")
+                         "(the small E2B/E4B models). Othys supports the 12B/27B-style variants without them.")
 
 
 def _gemma4_sanitize(mod, config, weights):
@@ -135,7 +135,7 @@ def import_model(src, dst, force: bool = False, progress=None) -> ShardStore:
         config = json.load(f)
     model_type = config["model_type"]
     if _resolve_type(model_type) not in VERIFIED and not force:
-        raise ValueError(f"Model family '{model_type}' has not been verified with Sundance. "
+        raise ValueError(f"Model family '{model_type}' has not been verified with Othys. "
                          "Pass force=True (--force) to import it anyway, then run verify.")
     spec, mod, inner, args, _ = _resolve(config)
     files = sorted(p for p in src.glob("*.safetensors") if not p.name.startswith("adapters"))
@@ -364,7 +364,7 @@ def verify_import(root, src, tokens: int = 16, tol: float = 2e-3) -> float:
 
 
 def import_peft(adapter_dir, root, system_file=None, log=print) -> dict:
-    """Convert a Hugging Face PEFT LoRA adapter into Sundance adapters for ``root``.
+    """Convert a Hugging Face PEFT LoRA adapter into Othys adapters for ``root``.
 
     Every adapter tensor is matched to a block and module of the imported model
     and its shape is checked before anything is written. The result is exactly
@@ -390,7 +390,7 @@ def import_peft(adapter_dir, root, system_file=None, log=print) -> dict:
 
     store = ShardStore(root)
     if store.manifest.get("arch") not in ("mlx_lm", "native"):
-        raise ValueError("Import the base model with `sundance import` first")
+        raise ValueError("Import the base model with `othys import` first")
     from .engine import stages_from_manifest
     stages = {st.name: st for st in stages_from_manifest(store.manifest)}
 

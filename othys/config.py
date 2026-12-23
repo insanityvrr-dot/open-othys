@@ -1,4 +1,4 @@
-"""Model configuration for Sundance's native transformer (no framework imports,
+"""Model configuration for Othys's native transformer (no framework imports,
 so it works with either backend)."""
 
 from __future__ import annotations

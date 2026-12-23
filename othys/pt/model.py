@@ -1,6 +1,6 @@
-"""Sundance's native transformer in PyTorch.
+"""Othys's native transformer in PyTorch.
 
-Parameter names, shapes and maths match ``sundance/model.py`` (MLX) exactly, so
+Parameter names, shapes and maths match ``othys/model.py`` (MLX) exactly, so
 the same shards can be trained by either backend.
 """
 

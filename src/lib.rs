@@ -1,4 +1,4 @@
-//! Open Sundance core: the parts of the engine that touch the disk.
+//! Open Othys core: the parts of the engine that touch the disk.
 //!
 //! Python keeps the tensors and the maths (MLX or PyTorch); this crate owns the
 //! shard file format, crash-safe commits and recovery, read-ahead, and

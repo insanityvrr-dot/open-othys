@@ -20,9 +20,9 @@ from mlx_lm.models import llama
 from mlx_lm.tuner.utils import linear_to_lora_layers, load_adapters
 from mlx_lm.utils import load_model
 
-from sundance import LoRAConfig, OptConfig, Trainer
-from sundance.bridge import export_adapters, import_model, verify_import
-from sundance.data import MarkovData
+from othys import LoRAConfig, OptConfig, Trainer
+from othys.bridge import export_adapters, import_model, verify_import
+from othys.data import MarkovData
 
 TOL = 3e-5
 VOCAB = 96
@@ -152,7 +152,7 @@ def test_lora_matches_mlx_lm_lora_and_exports(tmp_path, bits):
              for p in shards.glob("*.safetensors") if not p.name.startswith("adapters")}
     assert after == before                           # base weights are never rewritten
 
-    # Exported adapters load in mlx-lm and give the same logits as Sundance.
+    # Exported adapters load in mlx-lm and give the same logits as Othys.
     out = export_adapters(root, tmp_path / "adapters")
     fresh, _ = load_model(tmp_path / "src")
     fresh = load_adapters(fresh, str(out))
@@ -241,7 +241,7 @@ def test_gemma4_cached_generation_with_rotating_window(tmp_path):
 def write_peft(path: Path, model, r=4, alpha=8.0, seed=11):
     """A PEFT adapter in the naming Unsloth/PEFT use for Gemma 4,
     with no v_proj on the global layers, which have none."""
-    from sundance.lora import linear_dims
+    from othys.lora import linear_dims
     rng = np.random.default_rng(seed)
     tensors = {}
     layers = model.language_model.model.layers
@@ -266,7 +266,7 @@ def write_peft(path: Path, model, r=4, alpha=8.0, seed=11):
 
 @pytest.mark.parametrize("bits", [None, 4])
 def test_peft_adapter_matches_merged_reference(tmp_path, bits):
-    from sundance.bridge import import_peft
+    from othys.bridge import import_peft
     model = make_gemma4(tmp_path / "src", bits=bits)
     import_model(tmp_path / "src", tmp_path / "sd")
     tensors = write_peft(tmp_path / "adapter", model)
@@ -274,7 +274,7 @@ def test_peft_adapter_matches_merged_reference(tmp_path, bits):
     assert info["layers"] == 6 and info["modules"] == 40       # 6 layers x 7, minus v_proj on 2 global layers
     # Reference: mlx-lm's own model with every adapted linear computing W x + (alpha/r) B A x.
     ref, _ = load_model(tmp_path / "src")
-    from sundance.lora import wrap_lora
+    from othys.lora import wrap_lora
     for i, layer in enumerate(ref.language_model.model.layers):
         pre = f"base_model.model.model.language_model.layers.{i}."
         paths = sorted({k[len(pre):].rsplit(".lora_", 1)[0] for k in tensors if k.startswith(pre)})
@@ -295,7 +295,7 @@ def test_peft_adapter_matches_merged_reference(tmp_path, bits):
 
 
 def test_peft_rejects_mismatched_shapes(tmp_path):
-    from sundance.bridge import import_peft
+    from othys.bridge import import_peft
     model = make_gemma4(tmp_path / "src")
     import_model(tmp_path / "src", tmp_path / "sd")
     write_peft(tmp_path / "adapter", model)
@@ -310,7 +310,7 @@ def test_chat_cache_reuse_across_turns_matches_fresh_prefill(tmp_path):
     """Follow-up turns feed only new tokens into the kept caches (including
     sliding-window caches that have wrapped); the result must equal processing
     the whole conversation from scratch."""
-    from sundance.chat import Session
+    from othys.chat import Session
     make_gemma4(tmp_path / "src")
     import_model(tmp_path / "src", tmp_path / "sd")
     rng = np.random.default_rng(0)
@@ -333,7 +333,7 @@ def test_chat_cache_reuse_across_turns_matches_fresh_prefill(tmp_path):
 
 def test_chat_end_to_end(tmp_path):
     from tokenizers import Tokenizer, models, pre_tokenizers
-    from sundance.chat import Chat
+    from othys.chat import Chat
     make_gemma4(tmp_path / "src")
     words = ["<pad>", "<eot>", "<bos>"] + [f"w{i}" for i in range(VOCAB - 3)]
     tok = Tokenizer(models.WordLevel({w: i for i, w in enumerate(words)}, unk_token="<pad>"))
@@ -382,7 +382,7 @@ def toy_chat_model(tmp_path):
 
 
 def test_chat_data_trains_only_on_the_reply(tmp_path):
-    from sundance.data import ChatData
+    from othys.data import ChatData
     root, path = toy_chat_model(tmp_path)
     d = ChatData(path, root / "source", log=None)
     first = json.loads(open(path).readline())
@@ -399,8 +399,8 @@ def test_chat_data_trains_only_on_the_reply(tmp_path):
 
 
 def test_chat_finetune_matches_in_memory_reference(tmp_path):
-    from sundance.data import ChatData
-    from sundance.lora import wrap_lora
+    from othys.data import ChatData
+    from othys.lora import wrap_lora
     root, path = toy_chat_model(tmp_path)
     d = ChatData(path, root / "source", accumulate=3, log=None)
     targets = ["self_attn.q_proj", "self_attn.v_proj", "mlp.down_proj"]
@@ -450,7 +450,7 @@ def test_train_command_time_budget_and_keep_best(tmp_path):
     import sys
     root, path = toy_chat_model(tmp_path)
     src = str(Path(__file__).resolve().parents[1])
-    cmd = [sys.executable, "-m", "sundance", "train", str(root), "--data", str(path), "--eval-data", str(path),
+    cmd = [sys.executable, "-m", "othys", "train", str(root), "--data", str(path), "--eval-data", str(path),
            "--mode", "lora", "--steps", "40", "--accumulate", "2", "--lr", "3e-3", "--eval-every", "4",
            "--keep-best", "--log-every", "4", "--lora-targets", "self_attn.q_proj,mlp.down_proj"]
     out = subprocess.run(cmd + ["--time-budget-hours", "0.0004"], capture_output=True, text=True,

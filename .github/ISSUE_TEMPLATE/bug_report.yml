@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Thanks for reporting! The output of `sundance verify` helps a lot.
+      value: Thanks for reporting! The output of `othys verify` helps a lot.
   - type: dropdown
     id: backend
     attributes:
@@ -35,5 +35,5 @@ body:
   - type: textarea
     id: verify
     attributes:
-      label: Output of `sundance verify`
+      label: Output of `othys verify`
       render: shell

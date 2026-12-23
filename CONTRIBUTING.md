@@ -1,10 +1,10 @@
-# Contributing to Open Sundance
+# Contributing to Open Othys
 
 Thanks for helping. A few things to know first.
 
 ## Contributor licence agreement
 
-Open Sundance is available under the Business Source License 1.1 and also as
+Open Othys is available under the Business Source License 1.1 and also as
 part of a commercially licensed Enterprise edition. To include contributions in both,
 we ask every contributor to sign a contributor licence agreement (CLA) before
 a pull request can be merged. A bot on the pull request will ask you to sign
@@ -12,7 +12,7 @@ the first time.
 
 ## What makes a good change
 
-* **Correctness first.** Sundance's promise is that streamed training equals
+* **Correctness first.** Othys's promise is that streamed training equals
   ordinary training. Any change to the engine must keep `pytest` passing; new
   features need a test that compares against a straightforward in-memory
   reference (see `tests/test_engine.py` and `tests/test_pt.py`).
@@ -37,13 +37,13 @@ the Rust core in `src/` automatically.
 pip install -e ".[dev,torch]"   # builds the Rust core
 cargo test --no-default-features  # Rust unit tests: file format, commits, crash recovery
 pytest                          # MLX tests are skipped where MLX is not installed
-SUNDANCE_HIDE_MLX=1 pytest      # run as a machine without MLX would
+OTHYS_HIDE_MLX=1 pytest      # run as a machine without MLX would
 ```
 
 After changing Rust code, run `pip install -e .` again to rebuild it.
 
 ## Reporting bugs
 
-Open an issue with: your OS and hardware, backend (`sundance verify` output is
+Open an issue with: your OS and hardware, backend (`othys verify` output is
 ideal), the command you ran, and what happened. For security issues, see
 [SECURITY.md](SECURITY.md).

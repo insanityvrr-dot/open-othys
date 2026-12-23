@@ -175,7 +175,7 @@ class Trainer:
         self.store = TorchShardStore(root, inplace=inplace, durable=durable)
         man = self.store.manifest
         if man.get("arch") != "native":
-            raise ValueError("The PyTorch backend trains Sundance's own models (`sundance init`). Models imported "
+            raise ValueError("The PyTorch backend trains Othys's own models (`othys init`). Models imported "
                              "from mlx-lm need the MLX backend.")
         self.cfg = Config.from_dict(man["config"])
         self.opt = opt if opt is not None else (OptConfig(**man["opt"]) if "opt" in man else OptConfig())

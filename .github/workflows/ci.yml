@@ -38,4 +38,4 @@ jobs:
         env:
           PYTHONUTF8: "1"
       - name: Self-check
-        run: sundance verify --backend torch
+        run: othys verify --backend torch

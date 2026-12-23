@@ -1,4 +1,4 @@
-"""Hardware measurements used to put Sundance's numbers in context."""
+"""Hardware measurements used to put Othys's numbers in context."""
 
 from __future__ import annotations
 
@@ -106,7 +106,7 @@ def disk_speed(directory, mb: int = 1024) -> dict:
     """Sequential write and read speed of the drive holding ``directory``."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    path = directory / ".sundance_disk_test"
+    path = directory / ".othys_disk_test"
     chunk = os.urandom(8 << 20)
     n = max(1, mb // 8)
     t0 = time.perf_counter()

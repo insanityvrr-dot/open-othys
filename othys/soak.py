@@ -59,7 +59,7 @@ def run(workdir, model_gb: float = 2.0, minutes: float = 15.0, seq: int = 128, b
     workdir.mkdir(parents=True, exist_ok=True)
     t_start = time.time()
     deadline = t_start + minutes * 60
-    rep = {"sundance": __version__, "started": time.strftime("%Y-%m-%d %H:%M:%S"),
+    rep = {"othys": __version__, "started": time.strftime("%Y-%m-%d %H:%M:%S"),
            "settings": {"model_gb": model_gb, "minutes": minutes, "seq": seq, "batch": batch,
                         "write_budget_gb": write_budget_gb, "n_experts": n_experts},
            "checks": []}
@@ -248,7 +248,7 @@ def _tally(rep: dict) -> str:
 def render(rep: dict) -> str:
     fs, ft, sysi = rep["from_scratch"], rep["fine_tune"], rep["system"]
     a = rep["a100_comparison"]
-    L = [f"# Sundance {rep['sundance']} soak report", "",
+    L = [f"# Othys {rep['othys']} soak report", "",
          f"**Result: {'PASSED' if rep['passed'] else 'FAILED'}** ({_tally(rep)}) "
          f"in {rep['elapsed_minutes']:.1f} minutes, started {rep['started']}.", "",
          "## Machine", "",
@@ -285,7 +285,7 @@ def render(rep: dict) -> str:
           f"- A100 datasheet: 19.5 TFLOPS (FP32), 312 TFLOPS (FP16/BF16 Tensor Core)",
           f"- The A100 is about {a['a100_fp32_times_faster']:.0f}x faster in float32 and about "
           f"{a['a100_mixed_precision_times_faster']:.0f}x faster in the mixed precision it trains in",
-          "- **A100 parity: not met.** Sundance lets this machine train models that do not fit in its "
+          "- **A100 parity: not met.** Othys lets this machine train models that do not fit in its "
           "memory; it does not change how fast the chip computes.", "",
           f"Source for A100 figures: {a['source']}.", ""]
     return "\n".join(L)

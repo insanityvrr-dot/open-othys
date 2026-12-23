@@ -1,9 +1,9 @@
 [package]
-name = "sundance-core"
-version = "0.6.0"
+name = "othys-core"
+version = "0.7.0"
 edition = "2021"
 license = "BUSL-1.1"
-description = "Rust core of Open Sundance: shard files, crash-safe commits, read-ahead"
+description = "Rust core of Open Othys: shard files, crash-safe commits, read-ahead"
 publish = false
 
 [lib]

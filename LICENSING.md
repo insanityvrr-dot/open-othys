@@ -1,6 +1,6 @@
 # Licensing
 
-Sundance comes in two editions.
+Othys comes in two editions.
 
 ## Community edition: Business Source License 1.1
 
@@ -21,7 +21,7 @@ License 1.1** with an Additional Use Grant (see [LICENSE](LICENSE)).
 * production use that trains or runs one model across **more than one GPU,
   accelerator or computer**, whether with this code as-is or with code you
   add (multi-GPU, multi-machine, clusters, data centres);
-* offering Open Sundance to others as a hosted or managed training service.
+* offering Open Othys to others as a hosted or managed training service.
 
 **Every version becomes Apache 2.0 after four years.** Each release converts
 to the Apache License 2.0 four years after it is first published.
@@ -55,9 +55,9 @@ talk through your hardware and use case before anything is purchased.
 
 ## Trademarks
 
-Neither licence grants rights to the "Sundance" or "Open Sundance" names or
-logos. Forks and redistributions may say they are based on Open Sundance, but
-may not present themselves as Sundance.
+Neither licence grants rights to the "Othys" or "Open Othys" names or
+logos. Forks and redistributions may say they are based on Open Othys, but
+may not present themselves as Othys.
 
 ## Contributions
 

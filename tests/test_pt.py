@@ -11,14 +11,14 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from sundance.config import Config  # noqa: E402
-from sundance.data import MarkovData  # noqa: E402
-from sundance.lora import LoRAConfig  # noqa: E402
-from sundance.optim import OptConfig  # noqa: E402
-from sundance.pt import Trainer, create  # noqa: E402
-from sundance.pt.verify import (ADAM, SGD, adamw, ce, load_monolith, max_diff, reference, run_all,  # noqa: E402
+from othys.config import Config  # noqa: E402
+from othys.data import MarkovData  # noqa: E402
+from othys.lora import LoRAConfig  # noqa: E402
+from othys.optim import OptConfig  # noqa: E402
+from othys.pt import Trainer, create  # noqa: E402
+from othys.pt.verify import (ADAM, SGD, adamw, ce, load_monolith, max_diff, reference, run_all,  # noqa: E402
                                 sgd, weights)
-from sundance.pt.store import TorchShardStore  # noqa: E402
+from othys.pt.store import TorchShardStore  # noqa: E402
 
 TOL = 5e-5
 
@@ -82,7 +82,7 @@ def test_moe_matches_dense_reference(tmp_path):
 
 def test_lora_matches_in_memory_and_never_writes_base(dense):
     import torch.nn as nn
-    from sundance.pt.engine import LoRALinear
+    from othys.pt.engine import LoRALinear
     root, ref, data = dense
     before = {p.name: p.read_bytes() for p in (root / "shards").glob("*.safetensors")}
     tr = Trainer(root, mode="lora", lora=LoRAConfig(rank=4, scale=2.0), opt=ADAM, device="cpu")
@@ -159,8 +159,8 @@ except ImportError:
 @pytest.mark.parametrize("experts", [0, 4])
 def test_mlx_model_gives_same_logits_in_torch(tmp_path, experts):
     import mlx.core as mx
-    from sundance import create as mlx_create
-    from sundance.engine import Trainer as MlxTrainer
+    from othys import create as mlx_create
+    from othys.engine import Trainer as MlxTrainer
     root = tmp_path / "m"
     mlx_create(root, Config(vocab_size=64, d_model=64, n_layers=2, n_heads=4, d_ff=96, n_experts=experts, top_k=2))
     x = np.random.default_rng(0).integers(0, 64, (2, 12))
@@ -172,8 +172,8 @@ def test_mlx_model_gives_same_logits_in_torch(tmp_path, experts):
 @pytest.mark.skipif(not mlx_ok, reason="needs MLX too")
 def test_train_on_mlx_then_continue_on_torch(tmp_path):
     """Half the steps on a Mac, half on a PC: same result as all on one."""
-    from sundance.engine import Trainer as MlxTrainer
-    from sundance import create as mlx_create
+    from othys.engine import Trainer as MlxTrainer
+    from othys import create as mlx_create
     root = tmp_path / "m"
     mlx_create(root, Config(vocab_size=64, d_model=64, n_layers=3, n_heads=4))
     ref = tmp_path / "ref"

@@ -38,7 +38,7 @@ jobs:
         run: |
           pip install dist/*.whl
           cd "$RUNNER_TEMP"
-          python -c "import sundance, sundance._core as c; print(sundance.__version__, c.__version__)"
+          python -c "import othys, othys._core as c; print(othys.__version__, c.__version__)"
       - uses: actions/upload-artifact@v4
         with:
           name: wheel-${{ matrix.os }}-${{ matrix.target }}
@@ -80,5 +80,5 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/* --title "Open Sundance ${GITHUB_REF_NAME#v}" --notes-file notes.md
+            gh release create "$GITHUB_REF_NAME" dist/* --title "Open Othys ${GITHUB_REF_NAME#v}" --notes-file notes.md
           fi

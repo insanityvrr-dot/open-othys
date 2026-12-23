@@ -9,7 +9,7 @@ become live when ``commit()`` runs. ``commit()`` writes a journal first, so a
 crash at any point either rolls the whole transaction forward or discards it.
 
 Everything that touches the disk (the file format, commits, recovery,
-read-ahead and integrity checks) lives in the Rust core, ``sundance._core``.
+read-ahead and integrity checks) lives in the Rust core, ``othys._core``.
 Python keeps the tensors and the maths.
 """
 
@@ -25,12 +25,22 @@ try:
     from . import _core
 except ImportError as e:  # pragma: no cover - only on a broken install
     raise ImportError(
-        "Sundance's Rust core (sundance._core) is not installed. Install a release wheel "
+        "Othys's Rust core (othys._core) is not installed. Install a release wheel "
         "(see the README), or install Rust from https://rustup.rs and reinstall from source."
     ) from e
 
 FORMAT_VERSION = 1
-MANIFEST = "sundance.json"
+MANIFEST = "othys.json"
+LEGACY_MANIFEST = "sundance.json"   # models made before the rename to Othys
+
+
+def migrate_legacy(root) -> None:
+    """Rename a pre-Othys manifest in place (atomic), so old model folders keep working."""
+    root = Path(root)
+    old, new = root / LEGACY_MANIFEST, root / MANIFEST
+    if old.exists() and not new.exists():
+        os.replace(old, new)
+
 JOURNAL = "COMMIT.json"
 
 
@@ -111,17 +121,18 @@ class ShardStore:
         self._prefetcher = None
         if create:
             if (self.root / MANIFEST).exists():
-                raise FileExistsError(f"{self.root} already holds a Sundance model")
+                raise FileExistsError(f"{self.root} already holds an Othys model")
             self.dir.mkdir(parents=True, exist_ok=True)
             self.manifest = {"format": FORMAT_VERSION, "step": 0}
         else:
+            migrate_legacy(self.root)
             if not (self.root / MANIFEST).exists():
-                raise FileNotFoundError(f"No Sundance model at {self.root}")
+                raise FileNotFoundError(f"No Othys model at {self.root}")
             self.recovered = self.recover()
             with open(self.root / MANIFEST) as f:
                 self.manifest = json.load(f)
             if self.manifest.get("format") != FORMAT_VERSION:
-                raise ValueError("Unsupported Sundance store format")
+                raise ValueError("Unsupported Othys store format")
 
     # ---- paths -----------------------------------------------------------
     def _final(self, name: str) -> Path:

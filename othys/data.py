@@ -92,7 +92,7 @@ class ChatData:
 
     Each example is rendered with the model's own chat template. The prompt is
     the conversation up to the last assistant turn plus the template's
-    generation prompt (exactly what ``sundance chat`` feeds the model); the
+    generation prompt (exactly what ``othys chat`` feeds the model); the
     target is the last assistant message followed by the end-of-turn token.
     Only the target tokens count towards the loss.
 
